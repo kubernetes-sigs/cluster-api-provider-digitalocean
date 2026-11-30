@@ -360,30 +360,53 @@ set-manifest-pull-policy:
 ##@ Release
 ## --------------------------------------
 
-RELEASE_TAG := $(shell git describe --abbrev=0 2>/dev/null)
+# The release tag is the tag on HEAD. Set RELEASE_TAG to generate artifacts for another version,
+# for example to try release-manifests on an untagged commit.
+RELEASE_TAG ?= $(shell git describe --tags --exact-match 2>/dev/null)
 RELEASE_DIR := out
+# Throwaway kustomize overlay that sets the production image, so no tracked file is edited.
+RELEASE_KUSTOMIZE_DIR := $(RELEASE_DIR)/.kustomize
 
 $(RELEASE_DIR):
 	mkdir -p $(RELEASE_DIR)/
 
 .PHONY: release
-release: clean-release  ## Builds and push container images using the latest git tag for the commit.
-	@if [ -z "${RELEASE_TAG}" ]; then echo "RELEASE_TAG is not set"; exit 1; fi
-	@if ! [ -z "$$(git status --porcelain)" ]; then echo "Your local git repository contains uncommitted changes, use git clean before proceeding."; exit 1; fi
-	git checkout "${RELEASE_TAG}"
-	# Set the manifest image to the production bucket.
-	$(MAKE) set-manifest-image MANIFEST_IMG=$(PROD_REGISTRY)/$(IMAGE_NAME) MANIFEST_TAG=$(RELEASE_TAG)
-	$(MAKE) set-manifest-pull-policy PULL_POLICY=IfNotPresent
+release: clean-release ## Generate the release artifacts in out/ from the checked-out RELEASE_TAG. Builds no images and edits no tracked files.
+	@if [ -z "$(RELEASE_TAG)" ]; then echo "RELEASE_TAG is not set and HEAD has no tag: check out the release tag first"; exit 1; fi
+	@if [ "$$(git rev-parse HEAD)" != "$$(git rev-parse --verify --quiet '$(RELEASE_TAG)^{commit}')" ]; then echo "HEAD is not at $(RELEASE_TAG): check out the release tag first"; exit 1; fi
+	@if [ -n "$$(git status --porcelain)" ]; then echo "The working tree has uncommitted changes: release from a clean checkout of $(RELEASE_TAG)"; exit 1; fi
+	$(MAKE) verify-release-metadata
 	$(MAKE) release-manifests
 	$(MAKE) release-templates
 
+.PHONY: verify-release-metadata
+verify-release-metadata: ## Verify metadata.yaml has a release series for RELEASE_TAG
+	@if [ -z "$(RELEASE_TAG)" ]; then echo "RELEASE_TAG must be set"; exit 1; fi
+	@major=$$(echo "$(RELEASE_TAG)" | sed -n 's/^v\([0-9]*\)\.\([0-9]*\)\..*/\1/p'); \
+	minor=$$(echo "$(RELEASE_TAG)" | sed -n 's/^v\([0-9]*\)\.\([0-9]*\)\..*/\2/p'); \
+	if [ -z "$$major" ] || [ -z "$$minor" ]; then echo "RELEASE_TAG $(RELEASE_TAG) is not a vMAJOR.MINOR.PATCH version"; exit 1; fi; \
+	if ! grep -A1 -E "^- major: $$major$$" metadata.yaml | grep -q -E "^  minor: $$minor$$"; then \
+		echo "metadata.yaml has no release series $$major.$$minor for $(RELEASE_TAG)"; exit 1; \
+	fi
+
 .PHONY: release-manifests
-release-manifests: $(KUSTOMIZE) $(RELEASE_DIR) ## Builds the manifests to publish with a release
+release-manifests: $(KUSTOMIZE) $(RELEASE_DIR) ## Build metadata.yaml and infrastructure-components.yaml for RELEASE_TAG, using the production image
+	@if [ -z "$(RELEASE_TAG)" ]; then echo "RELEASE_TAG must be set"; exit 1; fi
 	cp metadata.yaml $(RELEASE_DIR)/metadata.yaml
-	$(KUSTOMIZE) build config/default > $(RELEASE_DIR)/infrastructure-components.yaml
+	rm -rf $(RELEASE_KUSTOMIZE_DIR) && mkdir -p $(RELEASE_KUSTOMIZE_DIR)
+	cd $(RELEASE_KUSTOMIZE_DIR) && \
+		$(KUSTOMIZE) create --resources ../../config/default && \
+		$(KUSTOMIZE) edit set image $(STAGING_REGISTRY)/$(IMAGE_NAME)=$(PROD_REGISTRY)/$(IMAGE_NAME):$(RELEASE_TAG) && \
+		$(KUSTOMIZE) edit add patch --kind Deployment --name controller-manager \
+			--patch '[{"op":"replace","path":"/spec/template/spec/containers/0/imagePullPolicy","value":"IfNotPresent"}]'
+	$(KUSTOMIZE) build $(RELEASE_KUSTOMIZE_DIR) > $(RELEASE_DIR)/infrastructure-components.yaml
+	rm -rf $(RELEASE_KUSTOMIZE_DIR)
+	@if ! grep -q -F "image: $(PROD_REGISTRY)/$(IMAGE_NAME):$(RELEASE_TAG)" $(RELEASE_DIR)/infrastructure-components.yaml; then \
+		echo "infrastructure-components.yaml doesn't use $(PROD_REGISTRY)/$(IMAGE_NAME):$(RELEASE_TAG)"; exit 1; \
+	fi
 
 .PHONY: release-templates
-release-templates: $(RELEASE_DIR)
+release-templates: $(RELEASE_DIR) ## Copy the cluster templates to publish with a release
 	cp templates/cluster-template* $(RELEASE_DIR)/
 
 .PHONY: release-staging
