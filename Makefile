@@ -81,10 +81,13 @@ GINKGO_POLL_PROGRESS_INTERVAL ?= 1m
 # Allow overriding the imagePullPolicy
 PULL_POLICY ?= Always
 
-# Docker buildkit disabled for now until we figure out how to fix when
-# building the image in the post stage
-DOCKER_BUILDKIT ?= 0
+# The Dockerfile uses BuildKit features (--platform, BUILDPLATFORM, TARGETARCH).
+DOCKER_BUILDKIT ?= 1
 export DOCKER_BUILDKIT
+# Push plain per-arch images. With the containerd image store, BuildKit otherwise adds a provenance
+# attestation, which turns each per-arch image into an index that `docker manifest create` rejects.
+BUILDX_NO_DEFAULT_ATTESTATIONS ?= 1
+export BUILDX_NO_DEFAULT_ATTESTATIONS
 
 # Hosts running SELinux need :z added to volume mounts
 SELINUX_ENABLED := $(shell cat /sys/fs/selinux/enforce 2> /dev/null || echo 0)
@@ -307,15 +310,9 @@ generate-manifests: $(CONTROLLER_GEN) ## Generate manifests e.g. CRD, RBAC etc.
 ## Docker
 ## --------------------------------------
 
-.PHONY: docker-pull-prerequisites
-docker-pull-prerequisites:
-	docker pull docker/dockerfile:1.1-experimental
-	docker pull docker.io/library/golang:1.22.12
-	docker pull gcr.io/distroless/static:latest
-
 .PHONY: docker-build
-docker-build: docker-pull-prerequisites ## Build the docker image for controller-manager
-	DOCKER_BUILDKIT=1 docker build --build-arg goproxy=$(GOPROXY) --build-arg ARCH=$(ARCH) --build-arg ldflags="$(LDFLAGS)" . -t $(CONTROLLER_IMG)-$(ARCH):$(TAG)
+docker-build: ## Build the docker image for controller-manager for ARCH
+	docker build --platform linux/$(ARCH) --build-arg goproxy=$(GOPROXY) --build-arg ldflags="$(LDFLAGS)" . -t $(CONTROLLER_IMG)-$(ARCH):$(TAG)
 	$(MAKE) set-manifest-image MANIFEST_IMG=$(CONTROLLER_IMG)-$(ARCH) MANIFEST_TAG=$(TAG) TARGET_RESOURCE="./config/default/manager_image_patch.yaml"
 	$(MAKE) set-manifest-pull-policy TARGET_RESOURCE="./config/default/manager_pull_policy.yaml"
 
@@ -343,8 +340,8 @@ docker-push-%:
 .PHONY: docker-push-manifest
 docker-push-manifest: ## Push the fat manifest docker image.
 	## Minimum docker version 18.06.0 is required for creating and pushing manifest images.
+	## The platform of each entry comes from the image config, which docker-build sets with --platform.
 	docker manifest create --amend $(CONTROLLER_IMG):$(TAG) $(shell echo $(ALL_ARCH) | sed -e "s~[^ ]*~$(CONTROLLER_IMG)\-&:$(TAG)~g")
-	@for arch in $(ALL_ARCH); do docker manifest annotate --arch $${arch} ${CONTROLLER_IMG}:${TAG} ${CONTROLLER_IMG}-$${arch}:${TAG}; done
 	docker manifest push --purge ${CONTROLLER_IMG}:${TAG}
 	MANIFEST_IMG=$(CONTROLLER_IMG) MANIFEST_TAG=$(TAG) $(MAKE) set-manifest-image
 	$(MAKE) set-manifest-pull-policy
@@ -517,7 +514,7 @@ verify-boilerplate: ## Verify boilerplate
 .PHONY: verify-go-version
 verify-go-version: ## Verify the Dockerfile builder image uses the go.mod Go version
 	@mod_go=$$(go mod edit -json | sed -n 's/.*"Go": "\(.*\)".*/\1/p'); \
-	dockerfile_go=$$(sed -n 's/^FROM golang:\([^@ ]*\).*/\1/p' Dockerfile | head -n1); \
+	dockerfile_go=$$(sed -n 's/^FROM .*golang:\([^@ ]*\).*/\1/p' Dockerfile | head -n1); \
 	if [ -z "$$mod_go" ] || [ "$$mod_go" != "$$dockerfile_go" ]; then \
 		echo "Go version mismatch: go.mod has go $$mod_go, Dockerfile builder is golang:$$dockerfile_go"; exit 1; \
 	fi
