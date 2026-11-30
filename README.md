@@ -28,6 +28,8 @@ This project is currently a work-in-progress, in an Alpha state, so it may not b
 
 Check out the [getting started guide](./docs/getting-started.md) for launching a cluster on DigitalOcean.
 
+To manage the cluster's load balancer and DNS yourself, see [externally managed cluster infrastructure](./docs/externally-managed-infrastructure.md).
+
 ## Features
 
 - Native Kubernetes manifests and API
