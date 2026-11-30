@@ -1,0 +1,61 @@
+name: Verify release
+
+# Run before publishing a draft release: checks that the controller image has been promoted to
+# registry.k8s.io, regenerates the release artifacts from the tag (they are reproducible), and
+# smoke-tests them by installing them with clusterctl into a kind cluster.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify, for example v1.7.0
+        required: true
+        type: string
+
+permissions: {}
+
+# A newer verification of the same tag replaces an older one.
+concurrency:
+  group: verify-release-${{ inputs.tag }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify ${{ inputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Validate the tag
+        run: |
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]; then
+            echo "::error::${RELEASE_TAG} is not a release tag (vX.Y.Z or vX.Y.Z-{alpha,beta,rc}.N)"
+            exit 1
+          fi
+
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Check the promoted image
+        run: hack/release/verify-image.sh "${RELEASE_TAG}"
+
+      - name: Generate release artifacts
+        run: |
+          make release RELEASE_TAG="${RELEASE_TAG}"
+          cd out
+          sha256sum metadata.yaml infrastructure-components.yaml cluster-template*.yaml
+          echo "Compare these checksums with checksums.txt in the draft release."
+
+      - name: Smoke-test the release artifacts
+        run: hack/release/smoke-test.sh "${RELEASE_TAG}" out

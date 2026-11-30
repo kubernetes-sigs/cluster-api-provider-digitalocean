@@ -1,0 +1,83 @@
+name: Release
+
+# Creates a draft GitHub release with the release artifacts when a release tag is pushed.
+# Publishing the draft stays a manual step: first promote the image and run the
+# "Verify release" workflow (see docs/releasing.md).
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions: {}
+
+# One run per tag. Never cancel a run that may be uploading release assets.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  draft-release:
+    name: Create draft release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the draft release, upload its assets and generate release notes
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - name: Validate the tag
+        run: |
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]; then
+            echo "::error::${RELEASE_TAG} is not a release tag (vX.Y.Z or vX.Y.Z-{alpha,beta,rc}.N)"
+            exit 1
+          fi
+
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all tags, to find the previous release for the notes
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Generate release artifacts
+        run: |
+          make release RELEASE_TAG="${RELEASE_TAG}"
+          cd out
+          sha256sum metadata.yaml infrastructure-components.yaml cluster-template*.yaml > checksums.txt
+          cat checksums.txt
+
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREVIOUS_VERSION="$(hack/release/previous-tag.sh "${RELEASE_TAG}")"
+          echo "Release notes from ${PREVIOUS_VERSION} to ${RELEASE_TAG}"
+          make release-notes RELEASE_TAG="${RELEASE_TAG}" PREVIOUS_VERSION="${PREVIOUS_VERSION}"
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          if [[ "${RELEASE_TAG}" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "${RELEASE_TAG}" --draft --verify-tag "${prerelease[@]}" \
+            --title "${RELEASE_TAG}" --notes-file out/RELEASE_NOTES.md \
+            out/metadata.yaml out/infrastructure-components.yaml out/cluster-template*.yaml out/checksums.txt
+
+      - name: Next steps
+        run: |
+          {
+            echo "## Draft release ${RELEASE_TAG} created"
+            echo
+            echo "Before publishing it:"
+            echo
+            echo "1. Promote \`gcr.io/k8s-staging-cluster-api-do/cluster-api-do-controller:${RELEASE_TAG}\` to registry.k8s.io (kubernetes/k8s.io \`images.yaml\`)."
+            echo "2. Run the **Verify release** workflow for \`${RELEASE_TAG}\`. It checks the promoted image and smoke-tests these exact manifests."
+            echo "3. Review the release notes, then publish the draft."
+          } >> "${GITHUB_STEP_SUMMARY}"
