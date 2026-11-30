@@ -20,6 +20,7 @@ package main
 import (
 	"crypto/tls"
 	"flag"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -36,12 +37,11 @@ import (
 	cgrecord "k8s.io/client-go/tools/record"
 	"k8s.io/klog/v2"
 	clusterv1beta2 "sigs.k8s.io/cluster-api/api/core/v1beta2"
+	"sigs.k8s.io/cluster-api/util/flags"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/certwatcher"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
-	"sigs.k8s.io/controller-runtime/pkg/metrics/filters"
-	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	infrav1alpha4 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1alpha4"
@@ -93,7 +93,8 @@ var (
 	secureMetrics                  bool
 	webhookCertName                string
 	webhookCertKey                 string
-	tlsOpts                        []func(*tls.Config)
+	watchFilterValue               string
+	managerOptions                 = flags.ManagerOptions{}
 	maxConcurrentReconcilesCluster int
 	maxConcurrentReconcilesMachine int
 )
@@ -106,6 +107,7 @@ func initFlags(fs *pflag.FlagSet) {
 	fs.DurationVar(&leaderElectionRetryPeriod, "leader-elect-retry-period", 2*time.Second, "Duration the LeaderElector clients should wait between tries of actions (duration string)")
 	fs.BoolVar(&enableAntiAffinity, "enable-anti-affinity", false, "Set anti-affinity placement groups when creating droplets. If this is set to true droplets are configured for placement on different hypervisors.")
 	fs.StringVar(&healthAddr, "health-addr", ":9440", "The address the health endpoint binds to.")
+	fs.StringVar(&watchFilterValue, "watch-filter", "", fmt.Sprintf("Label value that the controller watches to reconcile cluster-api objects. Label key is always %s. If unspecified, the controller watches for all cluster-api objects.", clusterv1beta2.WatchLabel))
 	fs.StringVar(&watchNamespace, "namespace", "", "Namespace that the controller watches to reconcile cluster-api objects. If unspecified, the controller watches for cluster-api objects across all namespaces.")
 	fs.StringVar(&profilerAddress, "profiler-address", "", "Bind address to expose the pprof profiler (e.g. localhost:6060)")
 	fs.DurationVar(&syncPeriod, "sync-period", 10*time.Minute, "The minimum interval at which watched resources are reconciled (e.g. 10m)")
@@ -114,7 +116,7 @@ func initFlags(fs *pflag.FlagSet) {
 	fs.Float32Var(&restConfigQPS, "kube-api-qps", 100, "Maximum queries per second from the controller client to the Kubernetes API server.")
 	fs.IntVar(&restConfigBurst, "kube-api-burst", 200, "Maximum number of queries that should be allowed in one burst from the controller client to the Kubernetes API server.")
 	fs.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
-	fs.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
+	fs.StringVar(&metricsAddr, "metrics-bind-address", ":8443", "The address the metrics endpoint binds to.")
 	fs.StringVar(&webhookCertPath, "webhook-cert-path", "", "The directory that contains the webhook certificate.")
 	fs.StringVar(&metricsCertPath, "metrics-cert-path", "", "The directory that contains the metrics server certificate.")
 	fs.StringVar(&metricsCertName, "metrics-cert-name", "tls.crt", "The name of the metrics server certificate file.")
@@ -125,7 +127,27 @@ func initFlags(fs *pflag.FlagSet) {
 	fs.IntVar(&maxConcurrentReconcilesCluster, "max-concurrent-reconciles-cluster", 2, "Maximum concurrent reconciles for clusters")
 	fs.IntVar(&maxConcurrentReconcilesMachine, "max-concurrent-reconciles-machine", 5, "Maximum concurrent reconciles for machines")
 
+	// TLS settings for the webhook and metrics servers, and the diagnostics endpoint, as in Cluster API.
+	flags.AddManagerOptions(fs, &managerOptions)
+
 	_ = fs.MarkDeprecated("health-addr", "use --health-probe-bind-address instead")
+	_ = fs.MarkDeprecated("metrics-bind-address", "use --diagnostics-address instead")
+	_ = fs.MarkDeprecated("metrics-secure", "use --insecure-diagnostics instead")
+}
+
+// resolveManagerOptions returns the manager options with the deprecated metrics flags applied.
+// --metrics-bind-address and --metrics-secure are only honored when they are set explicitly and
+// their replacements, --diagnostics-address and --insecure-diagnostics, are not, so existing
+// command lines keep working.
+func resolveManagerOptions(fs *pflag.FlagSet) flags.ManagerOptions {
+	opts := managerOptions
+	if fs.Changed("metrics-bind-address") && !fs.Changed("diagnostics-address") {
+		opts.DiagnosticsAddress = metricsAddr
+	}
+	if fs.Changed("metrics-secure") && !fs.Changed("insecure-diagnostics") {
+		opts.InsecureDiagnostics = !secureMetrics
+	}
+	return opts
 }
 
 // resolveHealthProbeBindAddress returns the address the health probe endpoint binds to.
@@ -188,6 +210,12 @@ func main() {
 	restConfig.QPS = restConfigQPS
 	restConfig.Burst = restConfigBurst
 
+	tlsOpts, metricsOptions, err := flags.GetManagerOptions(resolveManagerOptions(pflag.CommandLine))
+	if err != nil {
+		setupLog.Error(err, "Unable to start manager: invalid flags")
+		os.Exit(1)
+	}
+
 	// Create watchers for metrics and webhooks certificates
 	var metricsCertWatcher, webhookCertWatcher *certwatcher.CertWatcher
 
@@ -218,25 +246,12 @@ func main() {
 		Port:    webhookPort,
 	})
 
-	// Metrics endpoint is enabled in 'config/default/kustomization.yaml'. The Metrics options configure the server.
-	// More info:
-	// - https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.20.0/pkg/metrics/server
-	// - https://book.kubebuilder.io/reference/metrics.html
-	metricsServerOptions := metricsserver.Options{
-		BindAddress:   metricsAddr,
-		SecureServing: secureMetrics,
-		TLSOpts:       tlsOpts,
-	}
+	// The diagnostics endpoint serves metrics, and unless --insecure-diagnostics is set, it serves
+	// them over HTTPS behind authentication and authorization, together with pprof and log level
+	// endpoints. The RBAC is configured in 'config/rbac/kustomization.yaml'.
+	metricsServerOptions := *metricsOptions
 
-	if secureMetrics {
-		// FilterProvider is used to protect the metrics endpoint with authn/authz.
-		// These configurations ensure that only authorized users and service accounts
-		// can access the metrics endpoint. The RBAC are configured in 'config/rbac/kustomization.yaml'. More info:
-		// https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.20.0/pkg/metrics/filters#WithAuthenticationAndAuthorization
-		metricsServerOptions.FilterProvider = filters.WithAuthenticationAndAuthorization
-	}
-
-	if len(metricsCertPath) > 0 {
+	if len(metricsCertPath) > 0 && metricsServerOptions.SecureServing {
 		setupLog.Info("Initializing metrics certificate watcher using provided certificates",
 			"metrics-cert-path", metricsCertPath, "metrics-cert-name", metricsCertName, "metrics-cert-key", metricsCertKey)
 
@@ -294,6 +309,7 @@ func main() {
 		Client:           mgr.GetClient(),
 		Recorder:         mgr.GetEventRecorderFor("docluster-controller"),
 		ReconcileTimeout: reconcileTimeout,
+		WatchFilterValue: watchFilterValue,
 	}).SetupWithManager(ctx, mgr, controller.Options{
 		MaxConcurrentReconciles: maxConcurrentReconcilesCluster,
 	}); err != nil {
@@ -305,6 +321,7 @@ func main() {
 		Recorder:           mgr.GetEventRecorderFor("domachine-controller"),
 		ReconcileTimeout:   reconcileTimeout,
 		EnableAntiAffinity: enableAntiAffinity,
+		WatchFilterValue:   watchFilterValue,
 	}).SetupWithManager(ctx, mgr, controller.Options{
 		MaxConcurrentReconciles: maxConcurrentReconcilesMachine,
 	}); err != nil {
