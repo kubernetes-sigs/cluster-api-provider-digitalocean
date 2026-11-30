@@ -84,6 +84,13 @@ func (r *DOClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return reconcile.Result{}, err
 	}
 
+	// Infrastructure that something other than CAPDO manages (the cluster.x-k8s.io/managed-by
+	// annotation) is left alone: CAPDO creates nothing, deletes nothing and doesn't set the
+	// DOCluster status. Whatever manages it is responsible for that.
+	if annotations.IsExternallyManaged(doCluster) {
+		return r.reconcileExternallyManaged(ctx, doCluster)
+	}
+
 	// Fetch the Cluster.
 	cluster, err := util.GetOwnerCluster(ctx, r.Client, doCluster.ObjectMeta)
 	if err != nil {
@@ -124,6 +131,27 @@ func (r *DOClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	}
 
 	return r.reconcile(ctx, clusterScope)
+}
+
+// reconcileExternallyManaged handles a DOCluster with the cluster.x-k8s.io/managed-by annotation.
+// It changes nothing, except that on deletion it removes CAPDO's finalizer, which the DOCluster
+// may have if the annotation was added after CAPDO first reconciled it. It never deletes
+// infrastructure.
+func (r *DOClusterReconciler) reconcileExternallyManaged(ctx context.Context, doCluster *infrav1.DOCluster) (reconcile.Result, error) {
+	log := ctrl.LoggerFrom(ctx)
+
+	if doCluster.DeletionTimestamp.IsZero() || !controllerutil.ContainsFinalizer(doCluster, infrav1.ClusterFinalizer) {
+		log.V(4).Info("DOCluster is externally managed, skipping reconciliation")
+		return reconcile.Result{}, nil
+	}
+
+	log.Info("DOCluster is externally managed and being deleted, removing the finalizer without deleting infrastructure")
+	patch := client.MergeFrom(doCluster.DeepCopy())
+	controllerutil.RemoveFinalizer(doCluster, infrav1.ClusterFinalizer)
+	if err := r.Patch(ctx, doCluster, patch); err != nil {
+		return reconcile.Result{}, errors.Wrap(err, "failed to remove the finalizer from the externally managed DOCluster")
+	}
+	return reconcile.Result{}, nil
 }
 
 func (r *DOClusterReconciler) reconcile(ctx context.Context, clusterScope *scope.ClusterScope) (reconcile.Result, error) {
