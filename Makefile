@@ -163,6 +163,12 @@ KUBECTL_VER := v1.31.3
 KUBECTL_BIN := $(TOOLS_BIN_DIR)/kubectl
 KUBECTL := $(KUBECTL_BIN)-$(KUBECTL_VER)
 
+KPROMO_VER := v4.8.1
+KPROMO_BIN := kpromo
+KPROMO := $(abspath $(TOOLS_BIN_DIR)/$(KPROMO_BIN)-$(KPROMO_VER))
+# KPROMO_PKG may have to change if KPROMO_VER changes its major version.
+KPROMO_PKG := sigs.k8s.io/promo-tools/v4/cmd/kpromo
+
 TIMEOUT := $(shell command -v timeout || command -v gtimeout)
 
 ## --------------------------------------
@@ -236,6 +242,9 @@ $(SETUP_ENVTEST): ## Build setup-envtest from tools folder.
 
 $(GINKGO): ## Build ginkgo.
 	GOBIN=$(TOOLS_BIN_DIR) $(GO_INSTALL) $(GINKGO_PKG) $(GINKGO_BIN) $(GINKGO_VER)
+
+$(KPROMO): ## Build kpromo.
+	GOTOOLCHAIN=auto GOBIN=$(TOOLS_BIN_DIR) $(GO_INSTALL) $(KPROMO_PKG) $(KPROMO_BIN) $(KPROMO_VER)
 
 $(KUBECTL): ## Build kubectl
 	mkdir -p $(TOOLS_BIN_DIR)
@@ -419,14 +428,29 @@ RELEASE_ALIAS_TAG=$(PULL_BASE_REF)
 release-alias-tag: # Adds the tag to the last build tag.
 	gcloud container images add-tag $(CONTROLLER_IMG):$(TAG) $(CONTROLLER_IMG):$(RELEASE_ALIAS_TAG)
 
+# The repository release notes are generated for. GitHub Actions sets GITHUB_REPOSITORY, so a
+# release workflow run on a fork generates them for the fork.
+GITHUB_REPOSITORY ?= kubernetes-sigs/cluster-api-provider-digitalocean
+
 .PHONY: release-notes
 release-notes: $(RELEASE_DIR) ## Generate release notes with GitHub's generator. Requires gh, PREVIOUS_VERSION and RELEASE_TAG.
 	@if [ -z "$(RELEASE_TAG)" ] || [ -z "$(PREVIOUS_VERSION)" ]; then echo "RELEASE_TAG and PREVIOUS_VERSION must be set"; exit 1; fi
-	gh api repos/kubernetes-sigs/cluster-api-provider-digitalocean/releases/generate-notes \
+	gh api repos/$(GITHUB_REPOSITORY)/releases/generate-notes \
 		-f tag_name=$(RELEASE_TAG) \
 		-f previous_tag_name=$(PREVIOUS_VERSION) \
 		--jq .body > $(RELEASE_DIR)/RELEASE_NOTES.md
 	@echo "Release notes written to $(RELEASE_DIR)/RELEASE_NOTES.md"
+
+# The GitHub user whose kubernetes/k8s.io fork kpromo pushes the promotion branch to. Defaults to
+# the owner of the origin remote (git@github.com:<user>/... or https://github.com/<user>/...).
+USER_FORK ?= $(shell git config --get remote.origin.url | sed -E 's,^(git@github\.com:|https://github\.com/),,; s,/.*,,')
+IMAGE_REVIEWERS ?= $(shell hack/release/get-project-maintainers.sh)
+
+.PHONY: promote-images
+promote-images: $(KPROMO) ## Open the kubernetes/k8s.io PR that promotes the RELEASE_TAG image to registry.k8s.io. Requires GITHUB_TOKEN.
+	@if [ -z "$(RELEASE_TAG)" ]; then echo "RELEASE_TAG must be set"; exit 1; fi
+	@if [ -z "$(USER_FORK)" ]; then echo "USER_FORK must be set to your GitHub user (the owner of your kubernetes/k8s.io fork)"; exit 1; fi
+	$(KPROMO) pr --project cluster-api-do --tag $(RELEASE_TAG) --reviewers "$(IMAGE_REVIEWERS)" --fork $(USER_FORK) --image $(IMAGE_NAME)
 
 ## --------------------------------------
 ##@ Development
