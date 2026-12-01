@@ -2,6 +2,7 @@
 
 This guide is for CAPDO maintainers. It covers minor releases (`vX.Y.0`), patch releases
 (`vX.Y.Z`) and pre-releases (`vX.Y.0-alpha.N`, `-beta.N`, `-rc.N`).
+Which releases get patch releases, and what to backport, is in [release-policy.md](release-policy.md).
 
 A release goes through these stages:
 
@@ -68,6 +69,8 @@ Then add presubmit jobs for the branch in kubernetes/test-infra, under
 (for example `cluster-api-provider-digitalocean-presubmits-release-1-6.yaml` to `...-release-1-7.yaml`), then
 replace the branch, job names and testgrid tab names. Pull requests to the new branch can't merge until those
 jobs exist.
+In the same pull request, remove the jobs for the branch that is no longer supported (see
+[release-policy.md](release-policy.md#branch-lifecycle)).
 
 Alpha and beta releases are usually tagged on `main`.
 
