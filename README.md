@@ -54,6 +54,8 @@ Each CAPDO minor release is built on, and tested with, one Cluster API minor rel
 The Kubernetes ranges are the ones the Cluster API version supports. Workload clusters also need a DigitalOcean
 image for their Kubernetes version (see [docs/images.md](docs/images.md)).
 
+[docs/release-policy.md](docs/release-policy.md) says which releases get fixes and how fixes are backported.
+
 To upgrade a management cluster from CAPDO v1.6 to v1.7, follow [docs/upgrading.md](docs/upgrading.md): Cluster API
 has to be upgraded in steps first.
 
