@@ -40,26 +40,24 @@ To manage the cluster's load balancer and DNS yourself, see [externally managed 
 
 ## Compatibility with Cluster API and Kubernetes Versions
 
-This provider's versions are compatible with the following versions of Cluster API:
+Each CAPDO minor release is built on, and tested with, one Cluster API minor release:
 
-|                                       | Cluster API v1alpha1 (v0.1) | Cluster API v1alpha2 (v0.2) | Cluster API v1alpha3 (v0.3) | Cluster API v1alpha4 (v0.4) | Cluster API v1 (v1.0) |
-| ------------------------------------- | --------------------------- | --------------------------- | --------------------------- |-----------------------------| --------------------- |
-| DigitalOcean Provider v1alpha1 (v0.1) | ✓                           |                             |                             |                             |                       |
-| DigitalOcean Provider v1alpha1 (v0.2) | ✓                           |                             |                             |                             |                       |
-| DigitalOcean Provider v1alpha2 (v0.3) |                             | ✓                           |                             |                             |                       |
-| DigitalOcean Provider v1alpha3 (v0.4) |                             |                             | ✓                           |                             |                       |
-| DigitalOcean Provider v1alpha4 (v0.5) |                             |                             |                             | ✓                           |                       |
-| DigitalOcean Provider v1       (v1.0) |                             |                             |                             |                             | ✓                     |
+| CAPDO        | Cluster API         | Contract                | Management cluster Kubernetes | Workload cluster Kubernetes |
+|--------------|---------------------|-------------------------|-------------------------------|-----------------------------|
+| v1.7         | v1.14               | v1beta1 [^contract]     | v1.33 to v1.37                | v1.31 to v1.37              |
+| v1.6         | v1.6                | v1beta1                 | v1.25 to v1.29                | v1.24 to v1.29              |
+| v1.0 to v1.5 | the same minor (v1.0 to v1.5) | v1beta1       | no longer supported           | no longer supported         |
 
-This provider's versions are able to install and manage the following versions of Kubernetes:
+[^contract]: Cluster API v1.14 implements the v1beta2 contract and still accepts v1beta1 providers. Cluster API
+    plans to drop that compatibility in v1.16.
 
-|                 | DigitalOcean Provider v1alpha1 (v0.1) | DigitalOcean Provider v1alpha1 (v0.2) | DigitalOcean Provider v1alpha2 (v0.3) | DigitalOcean Provider v1alpha3 (v0.4) | DigitalOcean Provider v1alpha4 (v0.5) | DigitalOcean Provider v1 (v1.0) |
-| --------------- | ------------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------- |
-| Kubernetes 1.19 |                                       |                                       | ✓                                     | ✓                                     | ✓                                     | ✓                               |
-| Kubernetes 1.20 |                                       |                                       | ✓                                     | ✓                                     | ✓                                     | ✓                               |
-| Kubernetes 1.21 |                                       |                                       | ✓                                     | ✓                                     | ✓                                     | ✓                               |
-| Kubernetes 1.22 |                                       |                                       | ✓                                     | ✓                                     | ✓                                     | ✓                               |
-| Kubernetes 1.23 |                                       |                                       |                                       | ✓                                     | ✓                                     | ✓                               |
+The Kubernetes ranges are the ones the Cluster API version supports. Workload clusters also need a DigitalOcean
+image for their Kubernetes version (see [docs/images.md](docs/images.md)).
+
+To upgrade a management cluster from CAPDO v1.6 to v1.7, follow [docs/upgrading.md](docs/upgrading.md): Cluster API
+has to be upgraded in steps first.
+
+[capi-versions]: https://cluster-api.sigs.k8s.io/reference/versions
 
 **NOTE:** As the versioning for this project is tied to the versioning of Cluster API, future modifications to this policy may be made to more closely align with other providers in the Cluster API ecosystem.
 
