@@ -77,7 +77,7 @@ jobs:
             echo
             echo "Before publishing it:"
             echo
-            echo "1. Promote \`gcr.io/k8s-staging-cluster-api-do/cluster-api-do-controller:${RELEASE_TAG}\` to registry.k8s.io (kubernetes/k8s.io \`images.yaml\`)."
+            echo "1. Promote \`gcr.io/k8s-staging-cluster-api-do/cluster-api-do-controller:${RELEASE_TAG}\` to registry.k8s.io: run \`make promote-images RELEASE_TAG=${RELEASE_TAG}\` and get the kubernetes/k8s.io PR merged."
             echo "2. Run the **Verify release** workflow for \`${RELEASE_TAG}\`. It checks the promoted image and smoke-tests these exact manifests."
             echo "3. Review the release notes, then publish the draft."
           } >> "${GITHUB_STEP_SUMMARY}"

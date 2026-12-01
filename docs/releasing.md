@@ -43,7 +43,16 @@ git tag -a $RELEASE_VERSION -m $RELEASE_VERSION
 git push upstream $RELEASE_VERSION
 ```
 
-The cloudbuild will automatically trigger the build and push the images to the [staging registry][staging-registry]. Once the image is available promote the image to [production registry][production registry]. More information on how to promote the image can be found [here][image-promoter]:
+The cloudbuild will automatically trigger the build and push the images to the [staging registry][staging-registry]. Once the image is available, promote it to the [production registry][production registry]:
+
+```shell
+export GITHUB_TOKEN=<token that can push to your kubernetes/k8s.io fork>
+make promote-images RELEASE_TAG=$RELEASE_VERSION
+```
+
+This uses [kpromo][image-promoter] to add the image digest to `registry.k8s.io/images/k8s-staging-cluster-api-do/images.yaml` on a branch of your `kubernetes/k8s.io` fork, and opens a pull request with the CAPDO maintainers as reviewers. It defaults to the owner of your `origin` remote as the fork; set `USER_FORK=<github-user>` to override it.
+
+The image is only published once that pull request has been reviewed and merged in `kubernetes/k8s.io` and the promoter job has run. Check that `registry.k8s.io/cluster-api-do/cluster-api-do-controller:$RELEASE_VERSION` is available before publishing the release.
 
 4. Create a draft release in github and associate it with the tag that was just created.
 5. Run `make release RELEASE_TAG=$RELEASE_VERSION` to generate release manifests in the `./out` directory.
@@ -51,5 +60,5 @@ The cloudbuild will automatically trigger the build and push the images to the [
 7. Publish the release.
 
 [staging-registry]: https://gcr.io/k8s-staging-cluster-api-do
-[production registry]: https://us.gcr.io/k8s-artifacts-prod/cluster-api-do
-[image-promoter]: https://github.com/kubernetes/k8s.io/tree/main/k8s.gcr.io#image-promoter
+[production registry]: https://registry.k8s.io
+[image-promoter]: https://github.com/kubernetes-sigs/promo-tools
