@@ -7,10 +7,10 @@ CAPDO v1.6 still installed, and upgrades CAPDO to v1.7 last:
 
 | Step | Cluster API (core, kubeadm bootstrap and control plane) | CAPDO  | clusterctl | Management cluster Kubernetes |
 |------|---------------------------------------------------------|--------|------------|-------------------------------|
-| 0    | v1.6 (start)                                            | v1.6.0 | v1.6.x     | v1.25 to v1.29                |
-| 1    | v1.9                                                    | v1.6.0 | v1.9.x     | v1.28 to v1.32                |
-| 2    | v1.12                                                   | v1.6.0 | v1.12.x    | v1.31 to v1.35                |
-| 3    | v1.14                                                   | v1.6.0 | v1.14.x    | v1.33 to v1.37                |
+| 0    | v1.6 (start)                                            | v1.6.1 | v1.6.x     | v1.25 to v1.29                |
+| 1    | v1.9                                                    | v1.6.1 | v1.9.x     | v1.28 to v1.32                |
+| 2    | v1.12                                                   | v1.6.1 | v1.12.x    | v1.31 to v1.35                |
+| 3    | v1.14                                                   | v1.6.1 | v1.14.x    | v1.33 to v1.37                |
 | 4    | v1.14                                                   | v1.7.0 | v1.14.x    | v1.33 to v1.37                |
 
 The management cluster Kubernetes column is the range Cluster API supports for that step. No single Kubernetes
@@ -21,10 +21,17 @@ example to v1.32 before step 2 and to v1.33 or later before step 3.
 
 - **Back up the management cluster.** `clusterctl move --to-directory <dir>` writes all Cluster API objects to
   files.
-- **Fix the CAPDO v1.6.0 kube-rbac-proxy sidecar.** CAPDO v1.6.0 runs a `gcr.io/kubebuilder/kube-rbac-proxy:v0.4.1`
-  sidecar, and that image is no longer available. A running pod keeps working, but a rescheduled one stays in
+- **Upgrade CAPDO to v1.6.1 first.** CAPDO v1.6.0 runs a `gcr.io/kubebuilder/kube-rbac-proxy:v0.4.1` sidecar, and
+  that image is no longer available. A running pod keeps working, but a rescheduled one stays in
   `ImagePullBackOff`, the deployment never becomes available, and the `clusterctl upgrade` steps wait for it.
-  Point the sidecar at an image that still exists:
+  [v1.6.1](https://github.com/kubernetes-sigs/cluster-api-provider-digitalocean/releases/tag/v1.6.1) only changes
+  the sidecar to `registry.k8s.io/kubebuilder/kube-rbac-proxy:v0.16.0`. Upgrade with clusterctl v1.6:
+
+  ```shell
+  clusterctl upgrade apply --infrastructure capdo-system/digitalocean:v1.6.1
+  ```
+
+  If you can't upgrade, point the sidecar at the new image instead:
 
   ```shell
   kubectl -n capdo-system set image deployment/capdo-controller-manager \
@@ -40,7 +47,7 @@ example to v1.32 before step 2 and to v1.33 or later before step 3.
 - Use the clusterctl version of the step's target Cluster API version. A newer clusterctl refuses to upgrade to a
   core provider that implements the older `v1beta1` contract, as Cluster API v1.9 does.
 
-Workload clusters keep running throughout. CAPDO v1.6.0 keeps reconciling them with each Cluster API version in
+Workload clusters keep running throughout. CAPDO v1.6 keeps reconciling them with each Cluster API version in
 the table until step 4.
 
 ## Steps
