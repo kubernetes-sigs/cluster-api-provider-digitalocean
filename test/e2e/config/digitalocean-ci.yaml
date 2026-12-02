@@ -29,6 +29,17 @@ providers:
             new: "imagePullPolicy: IfNotPresent"
           - old: "--enable-leader-election"
             new: "--enable-leader-election=false"
+      - name: v1.10.10 # Not installed. clusterctl v1.6 and v1.9 need the latest v1beta1 release.
+        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.10.10/core-components.yaml
+        type: "url"
+        contract: v1beta1
+        files:
+          - sourcePath: "${PWD}/test/e2e/data/metadata/cluster-api/metadata.yaml"
+        replacements:
+          - old: "imagePullPolicy: Always"
+            new: "imagePullPolicy: IfNotPresent"
+          - old: "--enable-leader-election"
+            new: "--enable-leader-election=false"
       - name: v1.12.11 # Used by the clusterctl upgrade test.
         value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.12.11/core-components.yaml
         type: "url"
@@ -75,6 +86,17 @@ providers:
             new: "imagePullPolicy: IfNotPresent"
           - old: "--enable-leader-election"
             new: "--enable-leader-election=false"
+      - name: v1.10.10 # Not installed. clusterctl v1.6 and v1.9 need the latest v1beta1 release.
+        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.10.10/bootstrap-components.yaml
+        type: "url"
+        contract: v1beta1
+        files:
+          - sourcePath: "${PWD}/test/e2e/data/metadata/cluster-api/metadata.yaml"
+        replacements:
+          - old: "imagePullPolicy: Always"
+            new: "imagePullPolicy: IfNotPresent"
+          - old: "--enable-leader-election"
+            new: "--enable-leader-election=false"
       - name: v1.12.11 # Used by the clusterctl upgrade test.
         value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.12.11/bootstrap-components.yaml
         type: "url"
@@ -112,6 +134,17 @@ providers:
             new: "--enable-leader-election=false"
       - name: v1.9.11 # Used by the clusterctl upgrade test.
         value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.9.11/control-plane-components.yaml
+        type: "url"
+        contract: v1beta1
+        files:
+          - sourcePath: "${PWD}/test/e2e/data/metadata/cluster-api/metadata.yaml"
+        replacements:
+          - old: "imagePullPolicy: Always"
+            new: "imagePullPolicy: IfNotPresent"
+          - old: "--enable-leader-election"
+            new: "--enable-leader-election=false"
+      - name: v1.10.10 # Not installed. clusterctl v1.6 and v1.9 need the latest v1beta1 release.
+        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.10.10/control-plane-components.yaml
         type: "url"
         contract: v1beta1
         files:
