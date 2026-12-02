@@ -42,7 +42,7 @@ import (
 	"sigs.k8s.io/cluster-api/util"
 )
 
-var _ = Describe("Load balancer creation", func() {
+var _ = Describe("Workload cluster creation with a LoadBalancer Service", func() {
 	var (
 		ctx                 = context.TODO()
 		specName            = "create-lb"
@@ -122,7 +122,7 @@ var _ = Describe("Load balancer creation", func() {
 		workloadProxy := bootstrapClusterProxy.GetWorkloadCluster(ctx, namespace.Name, clusterName)
 		workloadClient = workloadProxy.GetClient()
 
-		By("Deploying an nginx Deployment backing the Service")
+		By("Deploying an agnhost Deployment backing the Service")
 		deployment := lbTestDeployment()
 		Expect(workloadClient.Create(ctx, deployment)).To(Succeed())
 		framework.WaitForDeploymentsAvailable(ctx, framework.WaitForDeploymentsAvailableInput{
@@ -165,8 +165,9 @@ func lbTestDeployment() *appsv1.Deployment {
 				ObjectMeta: metav1.ObjectMeta{Labels: labels},
 				Spec: corev1.PodSpec{
 					Containers: []corev1.Container{{
-						Name:  "nginx",
-						Image: "nginx:1.27",
+						Name:  "agnhost",
+						Image: "registry.k8s.io/e2e-test-images/agnhost:2.66.1",
+						Args:  []string{"netexec", "--http-port=80", "--udp-port=80"},
 						Ports: []corev1.ContainerPort{{ContainerPort: 80}},
 					}},
 				},
