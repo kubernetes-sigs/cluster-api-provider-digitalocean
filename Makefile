@@ -357,6 +357,9 @@ set-manifest-pull-policy:
 ## --------------------------------------
 
 RELEASE_TAG := $(shell git describe --abbrev=0 2>/dev/null)
+# The controller image tag the release manifests use. Defaults to RELEASE_TAG; a manifest-only patch
+# release (for example v1.6.1) sets it to the release whose controller image it reuses.
+CONTROLLER_RELEASE_TAG ?= $(RELEASE_TAG)
 RELEASE_DIR := out
 
 $(RELEASE_DIR):
@@ -368,7 +371,7 @@ release: clean-release  ## Builds and push container images using the latest git
 	@if ! [ -z "$$(git status --porcelain)" ]; then echo "Your local git repository contains uncommitted changes, use git clean before proceeding."; exit 1; fi
 	git checkout "${RELEASE_TAG}"
 	# Set the manifest image to the production bucket.
-	$(MAKE) set-manifest-image MANIFEST_IMG=$(PROD_REGISTRY)/$(IMAGE_NAME) MANIFEST_TAG=$(RELEASE_TAG)
+	$(MAKE) set-manifest-image MANIFEST_IMG=$(PROD_REGISTRY)/$(IMAGE_NAME) MANIFEST_TAG=$(CONTROLLER_RELEASE_TAG)
 	$(MAKE) set-manifest-pull-policy PULL_POLICY=IfNotPresent
 	$(MAKE) release-manifests
 	$(MAKE) release-templates
