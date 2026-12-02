@@ -168,7 +168,11 @@ Each CAPDO minor release usually moves to a newer Cluster API minor version. Whe
       (see [images.md](images.md)).
 - [ ] Update the Cluster API version in the [`Tiltfile`](../Tiltfile).
 - [ ] Add the new CAPDO minor to [`metadata.yaml`](../metadata.yaml) if it isn't there yet.
-- [ ] Run `make lint test` and the e2e tests, including the upgrade test.
+- [ ] Update the clusterctl upgrade test in [`digitalocean-ci.yaml`](../test/e2e/config/digitalocean-ci.yaml):
+      `CAPI_VERSION_CLUSTERCTL_UPGRADE_TO`, `CAPDO_VERSION_CLUSTERCTL_UPGRADE_TO`, and the older provider versions
+      and steps in [`clusterctl_upgrade_test.go`](../test/e2e/clusterctl_upgrade_test.go) if the supported upgrade
+      path changes.
+- [ ] Run `make lint test` and the e2e tests, including the upgrade tests.
 
 [release-workflow]: ../.github/workflows/release.yaml
 [verify-release-workflow]: ../.github/workflows/verify-release.yaml
