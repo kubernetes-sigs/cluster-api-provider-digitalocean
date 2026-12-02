@@ -41,6 +41,11 @@ spec:
     preKubeadmCommands:
       - sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
       - systemctl restart containerd
+    # KCP v1.8 and later set this feature gate for Kubernetes v1.31 to v1.35, but KCP v1.6 doesn't. Without
+    # it, KCP v1.12 sees the control plane machines as outdated and rolls them out after the upgrade.
+    clusterConfiguration:
+      featureGates:
+        ControlPlaneKubeletLocalMode: true
     initConfiguration:
       nodeRegistration:
         kubeletExtraArgs:
