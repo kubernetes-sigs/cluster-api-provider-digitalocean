@@ -14,7 +14,7 @@
 
 # Build the manager binary. The builder runs on the build host's platform and cross-compiles
 # for the target platform (docker build --platform linux/<arch>), so no emulation is needed.
-FROM --platform=${BUILDPLATFORM} golang:1.26.11@sha256:6e59e17a20f13c102e49d82dffab66d41cffe6c266b225d82794328aea859ab5 AS builder
+FROM --platform=${BUILDPLATFORM} golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS builder
 WORKDIR /workspace
 
 # Run this with docker build --build_arg $(go env GOPROXY) to override the goproxy
