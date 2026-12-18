@@ -6,7 +6,7 @@ require (
 	github.com/digitalocean/godo v1.256.0
 	github.com/go-logr/logr v1.4.4
 	github.com/miekg/dns v1.1.74
-	github.com/onsi/ginkgo/v2 v2.36.0
+	github.com/onsi/ginkgo/v2 v2.37.0
 	github.com/onsi/gomega v1.45.0
 	github.com/pkg/errors v0.9.1
 	github.com/spf13/pflag v1.1.0
