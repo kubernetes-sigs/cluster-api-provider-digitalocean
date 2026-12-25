@@ -296,8 +296,7 @@ func (r *DOMachineReconciler) reconcile(ctx context.Context, machineScope *scope
 
 	addrs, err := computesvc.GetDropletAddress(droplet, ptr.Deref(machineScope.DOMachine.Spec.PublicNetworking, true))
 	if err != nil {
-		machineScope.SetFailureMessage(errors.New("failed to getting droplet address"))
-		return reconcile.Result{}, err
+		return reconcile.Result{}, errors.Wrap(err, "failed to get droplet addresses")
 	}
 	machineScope.SetAddresses(addrs)
 
