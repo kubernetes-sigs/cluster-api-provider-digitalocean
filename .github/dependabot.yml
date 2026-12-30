@@ -13,6 +13,7 @@ updates:
       # Ignore controller-runtime as its upgraded manually.
       - dependency-name: "sigs.k8s.io/controller-runtime"
       # Ignore sigs.k8s.io/cluster-api as its upgraded manually.
+      - dependency-name: "sigs.k8s.io/cluster-api"
       - dependency-name: "sigs.k8s.io/cluster-api/*"
       # Ignore k8s and its transitives modules as they are upgraded manually
       # together with controller-runtime.
