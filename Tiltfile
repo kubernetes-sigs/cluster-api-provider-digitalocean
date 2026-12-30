@@ -16,7 +16,7 @@ settings = {
     "deploy_cert_manager": True,
     "preload_images_for_kind": True,
     "kind_cluster_name": "capdo",
-    "capi_version": "v1.14.4",
+    "capi_version": "v1.15.1",
     "cert_manager_version": "v1.19.1",
     "kubernetes_version": "v1.32.4",
 }

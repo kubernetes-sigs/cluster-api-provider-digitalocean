@@ -51,8 +51,8 @@ providers:
             new: "imagePullPolicy: IfNotPresent"
           - old: "--enable-leader-election"
             new: "--enable-leader-election=false"
-      - name: v1.14.4
-        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/core-components.yaml
+      - name: v1.15.1
+        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/core-components.yaml
         type: "url"
         files:
           - sourcePath: "${PWD}/test/e2e/data/metadata/cluster-api/metadata.yaml"
@@ -108,8 +108,8 @@ providers:
             new: "imagePullPolicy: IfNotPresent"
           - old: "--enable-leader-election"
             new: "--enable-leader-election=false"
-      - name: v1.14.4
-        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/bootstrap-components.yaml
+      - name: v1.15.1
+        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/bootstrap-components.yaml
         type: "url"
         files:
           - sourcePath: "${PWD}/test/e2e/data/metadata/cluster-api/metadata.yaml"
@@ -165,8 +165,8 @@ providers:
             new: "imagePullPolicy: IfNotPresent"
           - old: "--enable-leader-election"
             new: "--enable-leader-election=false"
-      - name: v1.14.4
-        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/control-plane-components.yaml
+      - name: v1.15.1
+        value: https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/control-plane-components.yaml
         type: "url"
         files:
           - sourcePath: "${PWD}/test/e2e/data/metadata/cluster-api/metadata.yaml"
@@ -237,12 +237,12 @@ variables:
   KUBERNETES_VERSION_UPGRADE_TO: "${KUBERNETES_VERSION_UPGRADE_TO:-v1.37.3}"
   KUBERNETES_VERSION_UPGRADE_FROM: "${KUBERNETES_VERSION_UPGRADE_FROM:-v1.36.7}"
   IP_FAMILY: "IPv4"
-  # clusterctl upgrade test. Kubernetes v1.32 is supported by every Cluster API version
-  # the test passes through (v1.6 to v1.14) on the management cluster (kind) and the workload cluster.
+  # clusterctl upgrade test, for both the management cluster (kind) and the workload cluster. Cluster API
+  # v1.15 supports Kubernetes v1.32 only for workload clusters, but does not reject it for management clusters.
   KUBERNETES_VERSION_CLUSTERCTL_UPGRADE: "v1.32.11"
   # Cluster API Kubernetes v1.32.11 on Ubuntu 24.04
   KUBERNETES_IMAGE_CLUSTERCTL_UPGRADE: "257492468"
-  CAPI_VERSION_CLUSTERCTL_UPGRADE_TO: "v1.14.4"
+  CAPI_VERSION_CLUSTERCTL_UPGRADE_TO: "v1.15.1"
   CAPDO_VERSION_CLUSTERCTL_UPGRADE_TO: "v1.7.99"
 
 intervals:
