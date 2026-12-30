@@ -217,7 +217,7 @@ spec:
                 type: array
             type: object
         type: object
-    served: true
+    served: false
     storage: false
     subresources:
       status: {}
@@ -407,6 +407,275 @@ spec:
               ready:
                 description: Ready is true when the provider resource is ready.
                 type: boolean
+              volumes:
+                description: |-
+                  Volumes contains the DigitalOcean droplet associated block storage
+                  volumes.
+                items:
+                  description: DOVolume defines a DO Block Storage Volume.
+                  properties:
+                    id:
+                      type: string
+                  required:
+                  - id
+                  type: object
+                type: array
+            type: object
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+  - additionalPrinterColumns:
+    - description: Cluster to which this DOMachine belongs
+      jsonPath: .metadata.labels.cluster\.x-k8s\.io/cluster-name
+      name: Cluster
+      type: string
+    - description: DigitalOcean droplet instance state
+      jsonPath: .status.instanceStatus
+      name: State
+      type: string
+    - description: Machine infrastructure is provisioned
+      jsonPath: .status.initialization.provisioned
+      name: Provisioned
+      type: boolean
+    - description: DigitalOcean droplet instance ID
+      jsonPath: .spec.providerID
+      name: InstanceID
+      type: string
+    - description: Machine object which owns with this DOMachine
+      jsonPath: .metadata.ownerReferences[?(@.kind=="Machine")].name
+      name: Machine
+      type: string
+    name: v1beta2
+    schema:
+      openAPIV3Schema:
+        description: DOMachine is the Schema for the domachines API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: DOMachineSpec defines the desired state of DOMachine.
+            properties:
+              additionalTags:
+                description: AdditionalTags is an optional set of tags to add to DigitalOcean
+                  resources managed by the DigitalOcean provider.
+                items:
+                  type: string
+                type: array
+              dataDisks:
+                description: DataDisks specifies the parameters that are used to add
+                  one or more data disks to the machine
+                items:
+                  description: DataDisk specifies the parameters that are used to
+                    add a data disk to the machine.
+                  properties:
+                    diskSizeGB:
+                      description: DiskSizeGB is the size in GB to assign to the data
+                        disk.
+                      format: int64
+                      type: integer
+                    filesystemLabel:
+                      description: |-
+                        FilesystemLabel is the label that is applied to the created filesystem.
+                        Character limits apply: 16 for ext4; 12 for xfs.
+                        May only be used in conjunction with filesystemType.
+                      type: string
+                    filesystemType:
+                      description: |-
+                        FilesystemType to be used on the volume. When provided the volume will
+                        be automatically formatted.
+                      type: string
+                    nameSuffix:
+                      description: |-
+                        NameSuffix is the suffix to be appended to the machine name to generate the disk name.
+                        Each disk name will be in format <dropletName>-<nameSuffix>.
+                      type: string
+                  required:
+                  - diskSizeGB
+                  - nameSuffix
+                  type: object
+                type: array
+              image:
+                anyOf:
+                - type: integer
+                - type: string
+                description: Droplet image can be image id or slug. See https://developers.digitalocean.com/documentation/v2/#list-all-images
+                x-kubernetes-int-or-string: true
+              providerID:
+                description: ProviderID is the unique identifier as specified by the
+                  cloud provider.
+                type: string
+              publicNetworking:
+                default: true
+                description: |-
+                  PublicNetworking enables public IPv4 on the droplet. Defaults to true.
+                  When false, creates a DO Private Droplet (VPC-only, no public IP). Immutable after create.
+                type: boolean
+              size:
+                description: Droplet size. It must be known DigitalOcean droplet size.
+                  See https://developers.digitalocean.com/documentation/v2/#list-all-sizes
+                type: string
+              sshKeys:
+                description: |-
+                  SSHKeys is the ssh key id or fingerprint to attach in DigitalOcean droplet.
+                  It must be available on DigitalOcean account. See https://developers.digitalocean.com/documentation/v2/#list-all-keys
+                items:
+                  anyOf:
+                  - type: integer
+                  - type: string
+                  x-kubernetes-int-or-string: true
+                type: array
+            required:
+            - image
+            - size
+            - sshKeys
+            type: object
+          status:
+            description: DOMachineStatus defines the observed state of DOMachine.
+            properties:
+              addresses:
+                description: Addresses contains the DigitalOcean droplet associated
+                  addresses.
+                items:
+                  description: MachineAddress contains information for the node's
+                    address.
+                  properties:
+                    address:
+                      description: address is the machine address.
+                      maxLength: 256
+                      minLength: 1
+                      type: string
+                    type:
+                      description: type is the machine address type, one of Hostname,
+                        ExternalIP, InternalIP, ExternalDNS or InternalDNS.
+                      enum:
+                      - Hostname
+                      - ExternalIP
+                      - InternalIP
+                      - ExternalDNS
+                      - InternalDNS
+                      type: string
+                  required:
+                  - address
+                  - type
+                  type: object
+                type: array
+              conditions:
+                description: Conditions represents the observations of a DOMachine's
+                  current state.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                maxItems: 32
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              deprecated:
+                description: Deprecated groups all the status fields that are deprecated
+                  and will be removed when support for v1beta1 is dropped.
+                properties:
+                  v1beta1:
+                    description: V1Beta1 groups all the status fields that are deprecated
+                      and will be removed when support for v1beta1 is dropped.
+                    properties:
+                      failureMessage:
+                        description: |-
+                          FailureMessage is the v1beta1 status.failureMessage: a verbose description of a terminal problem.
+
+                          Deprecated: use conditions instead. This field will be removed when support for v1beta1 is dropped.
+                        type: string
+                      failureReason:
+                        description: |-
+                          FailureReason is the v1beta1 status.failureReason: a succinct value describing a terminal problem.
+
+                          Deprecated: use conditions instead. This field will be removed when support for v1beta1 is dropped.
+                        type: string
+                    type: object
+                type: object
+              initialization:
+                description: |-
+                  Initialization provides observations of the DOMachine initialization process.
+                  NOTE: Fields in this struct are part of the Cluster API contract and are used to orchestrate initial Machine provisioning.
+                minProperties: 1
+                properties:
+                  provisioned:
+                    description: |-
+                      Provisioned is true when the infrastructure provider reports that the Machine's infrastructure is fully provisioned.
+                      NOTE: this field is part of the Cluster API contract, and it is used to orchestrate initial Machine provisioning.
+                    type: boolean
+                type: object
+              instanceStatus:
+                description: InstanceStatus is the status of the DigitalOcean droplet
+                  instance for this machine.
+                type: string
               volumes:
                 description: |-
                   Volumes contains the DigitalOcean droplet associated block storage
