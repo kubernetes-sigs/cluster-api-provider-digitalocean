@@ -114,12 +114,16 @@ var _ = Describe("Conformance Tests", func() {
 		}, result)
 
 		workloadProxy := bootstrapClusterProxy.GetWorkloadCluster(ctx, namespace.Name, clusterName)
-		kubetest.Run(context.Background(),
+		err = kubetest.Run(ctx,
 			kubetest.RunInput{
-				ClusterProxy:   workloadProxy,
-				NumberOfNodes:  int(workerMachineCount),
-				ConfigFilePath: kubetestConfigFilePath,
+				ClusterProxy:       workloadProxy,
+				NumberOfNodes:      int(workerMachineCount),
+				ArtifactsDirectory: artifactFolder,
+				ConfigFilePath:     kubetestConfigFilePath,
+				GinkgoNodes:        int(workerMachineCount),
+				ClusterName:        clusterName,
 			},
 		)
+		Expect(err).NotTo(HaveOccurred(), "Failed to run Kubernetes conformance")
 	})
 })

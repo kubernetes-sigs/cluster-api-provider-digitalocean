@@ -61,6 +61,8 @@ trap 'remove_ssh_key ${SSH_KEY_FINGERPRINT}' EXIT
 export DO_SSH_KEY_FINGERPRINT=${SSH_KEY_FINGERPRINT}
 
 export GINKGO_FOCUS="Conformance Tests"
+# Leave time to create and delete the cluster around the 3h limit in test/e2e/data/kubetest/conformance.yaml.
+export GINKGO_TIMEOUT="${GINKGO_TIMEOUT:-3h30m}"
 
 if [[ "${E2E_ARGS:-}" == "-kubetest.use-ci-artifacts" ]]; then
     CI_VERSION=${CI_VERSION:-$(curl -sSL https://dl.k8s.io/ci/latest.txt)}
