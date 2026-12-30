@@ -24,3 +24,16 @@ resources:
 - group: infrastructure
   kind: DOMachineTemplate
   version: v1beta1
+# v1beta2 types
+- group: infrastructure
+  kind: DOCluster
+  version: v1beta2
+- group: infrastructure
+  kind: DOClusterTemplate
+  version: v1beta2
+- group: infrastructure
+  kind: DOMachine
+  version: v1beta2
+- group: infrastructure
+  kind: DOMachineTemplate
+  version: v1beta2

@@ -1,5 +1,5 @@
 /*
-Copyright 2021 The Kubernetes Authors.
+Copyright 2026 The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -16,8 +16,18 @@ limitations under the License.
 
 package v1beta1
 
-// Hub marks DOMachineTemplate as a conversion hub.
-func (*DOMachineTemplate) Hub() {}
+import (
+	"sigs.k8s.io/controller-runtime/pkg/conversion"
 
-// Hub marks DOMachineTemplateList as a conversion hub.
-func (*DOMachineTemplateList) Hub() {}
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
+)
+
+// ConvertTo converts this DOMachineTemplate to the Hub version (v1beta2).
+func (src *DOMachineTemplate) ConvertTo(dstRaw conversion.Hub) error { // nolint
+	return Convert_v1beta1_DOMachineTemplate_To_v1beta2_DOMachineTemplate(src, dstRaw.(*infrav1.DOMachineTemplate), nil)
+}
+
+// ConvertFrom converts from the Hub version (v1beta2) to this version.
+func (dst *DOMachineTemplate) ConvertFrom(srcRaw conversion.Hub) error { // nolint
+	return Convert_v1beta2_DOMachineTemplate_To_v1beta1_DOMachineTemplate(srcRaw.(*infrav1.DOMachineTemplate), dst, nil)
+}
