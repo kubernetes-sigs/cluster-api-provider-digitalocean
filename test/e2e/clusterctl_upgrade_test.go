@@ -55,7 +55,7 @@ func capiStep(version string) capi_e2e.ClusterctlUpgradeSpecInputUpgrade {
 }
 
 // This test follows docs/upgrading.md. Cluster API supports upgrading at most three minor versions at a
-// time, so the core providers go v1.6 -> v1.9 -> v1.12 -> v1.14 with CAPDO v1.6.0 installed, then CAPDO
+// time, so the core providers go v1.6 -> v1.9 -> v1.12 -> v1.15 with CAPDO v1.6.0 installed, then CAPDO
 // is upgraded to the version built from this branch. After each step the spec checks that the workload
 // cluster still works and scales its MachineDeployment.
 var _ = Describe("When upgrading from CAPDO v1.6 with clusterctl [ClusterctlUpgrade]", func() {
@@ -82,7 +82,7 @@ var _ = Describe("When upgrading from CAPDO v1.6 with clusterctl [ClusterctlUpgr
 			ArtifactFolder:        artifactFolder,
 			SkipCleanup:           skipCleanup,
 
-			// CAPI v1.6 and v1.14 have no management cluster Kubernetes version in common, so the
+			// CAPI v1.6 and v1.15 have no management cluster Kubernetes version in common, so the
 			// management cluster runs on kind with a version that works with both in practice.
 			UseKindForManagementCluster: true,
 			InitWithKubernetesVersion:   kubernetesVersion,
