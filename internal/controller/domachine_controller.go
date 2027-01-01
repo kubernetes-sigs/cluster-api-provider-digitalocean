@@ -30,7 +30,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"k8s.io/utils/ptr"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/scope"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/services/computes"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/util/reconciler"
@@ -242,7 +242,7 @@ func (r *DOMachineReconciler) reconcile(ctx context.Context, machineScope *scope
 	machineScope.Info("Reconciling DOMachine")
 	domachine := machineScope.DOMachine
 	// If the DOMachine is in an error state, return early.
-	if domachine.Status.FailureReason != nil || domachine.Status.FailureMessage != nil {
+	if machineScope.HasFailed() {
 		machineScope.Info("Error state detected, skipping reconciliation")
 		return reconcile.Result{}, nil
 	}

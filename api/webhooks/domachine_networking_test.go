@@ -24,14 +24,14 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/utils/ptr"
 
-	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 )
 
 func TestDOMachineWebhook_Default(t *testing.T) {
 	webhook := &DOMachineWebhook{}
-	doMachine := &v1beta1.DOMachine{
+	doMachine := &v1beta2.DOMachine{
 		ObjectMeta: metav1.ObjectMeta{Name: "test"},
-		Spec: v1beta1.DOMachineSpec{
+		Spec: v1beta2.DOMachineSpec{
 			Size:    "s-2vcpu-2gb",
 			Image:   intstr.FromString("ubuntu-24-04-x64"),
 			SSHKeys: []intstr.IntOrString{intstr.FromString("aa:bb:cc")},
@@ -58,9 +58,9 @@ func TestDOMachineWebhook_ValidateCreate(t *testing.T) {
 	webhook := &DOMachineWebhook{}
 
 	t.Run("public networking enabled", func(t *testing.T) {
-		doMachine := &v1beta1.DOMachine{
+		doMachine := &v1beta2.DOMachine{
 			ObjectMeta: metav1.ObjectMeta{Name: "test"},
-			Spec: v1beta1.DOMachineSpec{
+			Spec: v1beta2.DOMachineSpec{
 				Size:             "s-2vcpu-2gb",
 				Image:            intstr.FromString("ubuntu-24-04-x64"),
 				SSHKeys:          []intstr.IntOrString{intstr.FromString("aa:bb:cc")},
@@ -77,9 +77,9 @@ func TestDOMachineWebhook_ValidateCreate(t *testing.T) {
 	})
 
 	t.Run("private droplet", func(t *testing.T) {
-		doMachine := &v1beta1.DOMachine{
+		doMachine := &v1beta2.DOMachine{
 			ObjectMeta: metav1.ObjectMeta{Name: "test"},
-			Spec: v1beta1.DOMachineSpec{
+			Spec: v1beta2.DOMachineSpec{
 				Size:             "s-2vcpu-2gb",
 				Image:            intstr.FromString("ubuntu-24-04-x64"),
 				SSHKeys:          []intstr.IntOrString{intstr.FromString("aa:bb:cc")},
@@ -98,11 +98,11 @@ func TestDOMachineWebhook_ValidateCreate(t *testing.T) {
 
 func TestDOMachineTemplateWebhook_Default(t *testing.T) {
 	webhook := &DOMachineTemplateWebhook{}
-	doMachineTemplate := &v1beta1.DOMachineTemplate{
+	doMachineTemplate := &v1beta2.DOMachineTemplate{
 		ObjectMeta: metav1.ObjectMeta{Name: "test"},
-		Spec: v1beta1.DOMachineTemplateSpec{
-			Template: v1beta1.DOMachineTemplateResource{
-				Spec: v1beta1.DOMachineSpec{
+		Spec: v1beta2.DOMachineTemplateSpec{
+			Template: v1beta2.DOMachineTemplateResource{
+				Spec: v1beta2.DOMachineSpec{
 					Size:    "s-2vcpu-2gb",
 					Image:   intstr.FromString("ubuntu-24-04-x64"),
 					SSHKeys: []intstr.IntOrString{intstr.FromString("aa:bb:cc")},
@@ -123,11 +123,11 @@ func TestDOMachineTemplateWebhook_ValidateCreate(t *testing.T) {
 	webhook := &DOMachineTemplateWebhook{}
 
 	t.Run("private droplet", func(t *testing.T) {
-		doMachineTemplate := &v1beta1.DOMachineTemplate{
+		doMachineTemplate := &v1beta2.DOMachineTemplate{
 			ObjectMeta: metav1.ObjectMeta{Name: "test"},
-			Spec: v1beta1.DOMachineTemplateSpec{
-				Template: v1beta1.DOMachineTemplateResource{
-					Spec: v1beta1.DOMachineSpec{
+			Spec: v1beta2.DOMachineTemplateSpec{
+				Template: v1beta2.DOMachineTemplateResource{
+					Spec: v1beta2.DOMachineSpec{
 						Size:             "s-2vcpu-2gb",
 						Image:            intstr.FromString("ubuntu-24-04-x64"),
 						SSHKeys:          []intstr.IntOrString{intstr.FromString("aa:bb:cc")},

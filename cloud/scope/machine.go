@@ -37,7 +37,7 @@ import (
 	"sigs.k8s.io/cluster-api/util/patch"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 )
 
 // MachineScopeParams defines the input parameters used to create a new MachineScope.
@@ -190,26 +190,46 @@ func (m *MachineScope) SetInstanceStatus(v infrav1.DOResourceStatus) {
 
 // IsReady returns the DOMachine Ready Status.
 func (m *MachineScope) IsReady() bool {
-	return m.DOMachine.Status.Ready
+	return ptr.Deref(m.DOMachine.Status.Initialization.Provisioned, false)
 }
 
 // SetReady sets the DOMachine Ready Status.
 func (m *MachineScope) SetReady() {
-	m.DOMachine.Status.Ready = true
+	m.DOMachine.Status.Initialization.Provisioned = ptr.To(true)
+}
+
+// HasFailed reports whether the DOMachine is in a terminal error state.
+func (m *MachineScope) HasFailed() bool {
+	deprecated := m.DOMachine.Status.Deprecated
+	if deprecated == nil || deprecated.V1Beta1 == nil {
+		return false
+	}
+	return deprecated.V1Beta1.FailureReason != nil || deprecated.V1Beta1.FailureMessage != nil //nolint:staticcheck // Kept until v1beta1 is removed.
+}
+
+// deprecatedV1Beta1Status returns the status that holds the failure fields, creating it if needed.
+func (m *MachineScope) deprecatedV1Beta1Status() *infrav1.DOMachineV1Beta1DeprecatedStatus {
+	if m.DOMachine.Status.Deprecated == nil {
+		m.DOMachine.Status.Deprecated = &infrav1.DOMachineDeprecatedStatus{}
+	}
+	if m.DOMachine.Status.Deprecated.V1Beta1 == nil {
+		m.DOMachine.Status.Deprecated.V1Beta1 = &infrav1.DOMachineV1Beta1DeprecatedStatus{}
+	}
+	return m.DOMachine.Status.Deprecated.V1Beta1
 }
 
 // SetFailureMessage sets the DOMachine status error message.
 func (m *MachineScope) SetFailureMessage(v error) {
-	m.DOMachine.Status.FailureMessage = ptr.To[string](v.Error())
+	m.deprecatedV1Beta1Status().FailureMessage = ptr.To[string](v.Error()) //nolint:staticcheck // Kept until v1beta1 is removed.
 }
 
 // SetFailureReason sets the DOMachine status error reason.
 func (m *MachineScope) SetFailureReason(v capierrors.MachineStatusError) {
-	m.DOMachine.Status.FailureReason = &v
+	m.deprecatedV1Beta1Status().FailureReason = &v //nolint:staticcheck // Kept until v1beta1 is removed.
 }
 
 // SetAddresses sets the address status.
-func (m *MachineScope) SetAddresses(addrs []corev1.NodeAddress) {
+func (m *MachineScope) SetAddresses(addrs []clusterv1beta2.MachineAddress) {
 	m.DOMachine.Status.Addresses = addrs
 }
 

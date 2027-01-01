@@ -28,18 +28,18 @@ import (
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
-	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 )
 
 func TestDOMachineTemplateWebhook_ValidateUpdate_TopologyDryRun(t *testing.T) {
 	w := &DOMachineTemplateWebhook{}
 
-	newTemplate := func(size string, annotations map[string]string) *v1beta1.DOMachineTemplate {
-		return &v1beta1.DOMachineTemplate{
+	newTemplate := func(size string, annotations map[string]string) *v1beta2.DOMachineTemplate {
+		return &v1beta2.DOMachineTemplate{
 			ObjectMeta: metav1.ObjectMeta{Name: "test", Annotations: annotations},
-			Spec: v1beta1.DOMachineTemplateSpec{
-				Template: v1beta1.DOMachineTemplateResource{
-					Spec: v1beta1.DOMachineSpec{
+			Spec: v1beta2.DOMachineTemplateSpec{
+				Template: v1beta2.DOMachineTemplateResource{
+					Spec: v1beta2.DOMachineSpec{
 						Size:    size,
 						Image:   intstr.FromString("ubuntu-24-04-x64"),
 						SSHKeys: []intstr.IntOrString{intstr.FromString("aa:bb:cc")},

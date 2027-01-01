@@ -22,6 +22,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -35,12 +36,12 @@ import (
 	infrav1beta2 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 )
 
-// The controllers still use v1beta1, while objects are stored as v1beta2. These specs check, against a real
-// API server, that nothing gets lost on the way.
+// The controllers and webhooks use v1beta2, while clients can still use v1beta1. These specs check, against a
+// real API server, that nothing gets lost on the way and that v1beta1 requests reach the webhooks.
 var _ = Describe("API version conversion", func() {
 	ctx := context.Background()
 
-	It("keeps the status the controllers write through v1beta1", func() {
+	It("keeps the status written through v1beta1", func() {
 		m := &infrav1.DOMachine{
 			ObjectMeta: metav1.ObjectMeta{Name: "conversion", Namespace: "default"},
 			Spec: infrav1.DOMachineSpec{
@@ -111,6 +112,30 @@ var _ = Describe("API version conversion", func() {
 		hub := &infrav1beta2.DOClusterTemplate{}
 		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(t), hub)).To(Succeed())
 		Expect(hub.Spec.Template.Spec.Region).To(Equal("nyc1"))
+	})
+
+	It("defaults and validates v1beta1 requests with the v1beta2 webhooks", func() {
+		m := &infrav1.DOMachine{
+			ObjectMeta: metav1.ObjectMeta{Name: "webhooks", Namespace: "default"},
+			Spec: infrav1.DOMachineSpec{
+				Size:    "s-2vcpu-2gb",
+				Image:   intstr.FromInt32(1),
+				SSHKeys: []intstr.IntOrString{intstr.FromInt32(1)},
+			},
+		}
+		Expect(k8sClient.Create(ctx, m)).To(Succeed())
+		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, m)).To(Succeed()) })
+		Expect(m.Spec.PublicNetworking).To(HaveValue(BeTrue()))
+
+		By("changing a mutable field")
+		m.Spec.AdditionalTags = infrav1.Tags{"extra"}
+		Expect(k8sClient.Update(ctx, m)).To(Succeed())
+
+		By("changing an immutable field")
+		m.Spec.Size = "s-4vcpu-8gb"
+		err := k8sClient.Update(ctx, m)
+		Expect(apierrors.IsInvalid(err)).To(BeTrue(), "got %v", err)
+		Expect(err).To(MatchError(ContainSubstring("cannot be modified")))
 	})
 
 	It("no longer serves v1alpha4", func() {

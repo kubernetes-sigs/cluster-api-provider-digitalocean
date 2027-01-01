@@ -38,7 +38,7 @@ import (
 
 	clusterv1beta2 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/scope"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/services/computes/mock_computes"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/services/computesenhanced"
@@ -740,7 +740,7 @@ func TestService_GetDropletAddress(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		want    []corev1.NodeAddress
+		want    []clusterv1beta2.MachineAddress
 		wantErr bool
 	}{
 		{
@@ -764,13 +764,13 @@ func TestService_GetDropletAddress(t *testing.T) {
 				},
 				publicNetworking: true,
 			},
-			want: []corev1.NodeAddress{
+			want: []clusterv1beta2.MachineAddress{
 				{
-					Type:    corev1.NodeInternalIP,
+					Type:    clusterv1beta2.MachineInternalIP,
 					Address: "10.0.0.1",
 				},
 				{
-					Type:    corev1.NodeExternalIP,
+					Type:    clusterv1beta2.MachineExternalIP,
 					Address: "192.168.1.1",
 				},
 			},
@@ -792,9 +792,9 @@ func TestService_GetDropletAddress(t *testing.T) {
 				},
 				publicNetworking: false,
 			},
-			want: []corev1.NodeAddress{
+			want: []clusterv1beta2.MachineAddress{
 				{
-					Type:    corev1.NodeInternalIP,
+					Type:    clusterv1beta2.MachineInternalIP,
 					Address: "10.0.0.1",
 				},
 			},

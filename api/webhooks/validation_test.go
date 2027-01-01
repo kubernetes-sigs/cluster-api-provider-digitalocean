@@ -25,7 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/utils/ptr"
 
-	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 )
 
 func checkResult(t *testing.T, err error, wantErr bool) {
@@ -44,15 +44,15 @@ func checkResult(t *testing.T, err error, wantErr bool) {
 	}
 }
 
-func newDOCluster(region string) *v1beta1.DOCluster {
-	return &v1beta1.DOCluster{
+func newDOCluster(region string) *v1beta2.DOCluster {
+	return &v1beta2.DOCluster{
 		ObjectMeta: metav1.ObjectMeta{Name: "test"},
-		Spec:       v1beta1.DOClusterSpec{Region: region},
+		Spec:       v1beta2.DOClusterSpec{Region: region},
 	}
 }
 
-func newDOMachineSpec() v1beta1.DOMachineSpec {
-	return v1beta1.DOMachineSpec{
+func newDOMachineSpec() v1beta2.DOMachineSpec {
+	return v1beta2.DOMachineSpec{
 		Size:    "s-2vcpu-2gb",
 		Image:   intstr.FromString("ubuntu-24-04-x64"),
 		SSHKeys: []intstr.IntOrString{intstr.FromString("aa:bb:cc")},
@@ -72,12 +72,12 @@ func TestDOClusterWebhook_Validate(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		mutate  func(*v1beta1.DOCluster)
+		mutate  func(*v1beta2.DOCluster)
 		wantErr bool
 	}{
-		{name: "no change", mutate: func(*v1beta1.DOCluster) {}},
-		{name: "region change", mutate: func(c *v1beta1.DOCluster) { c.Spec.Region = "sfo3" }, wantErr: true},
-		{name: "control plane endpoint set", mutate: func(c *v1beta1.DOCluster) {
+		{name: "no change", mutate: func(*v1beta2.DOCluster) {}},
+		{name: "region change", mutate: func(c *v1beta2.DOCluster) { c.Spec.Region = "sfo3" }, wantErr: true},
+		{name: "control plane endpoint set", mutate: func(c *v1beta2.DOCluster) {
 			c.Spec.ControlPlaneEndpoint.Host = "203.0.113.10"
 			c.Spec.ControlPlaneEndpoint.Port = 6443
 		}},
@@ -96,11 +96,11 @@ func TestDOClusterWebhook_Validate(t *testing.T) {
 func TestDOClusterTemplateWebhook_Validate(t *testing.T) {
 	w := &DOClusterTemplateWebhook{}
 	ctx := context.Background()
-	newTemplate := func(region string) *v1beta1.DOClusterTemplate {
-		return &v1beta1.DOClusterTemplate{
+	newTemplate := func(region string) *v1beta2.DOClusterTemplate {
+		return &v1beta2.DOClusterTemplate{
 			ObjectMeta: metav1.ObjectMeta{Name: "test"},
-			Spec: v1beta1.DOClusterTemplateSpec{
-				Template: v1beta1.DOClusterTemplateResource{Spec: v1beta1.DOClusterSpec{Region: region}},
+			Spec: v1beta2.DOClusterTemplateSpec{
+				Template: v1beta2.DOClusterTemplateResource{Spec: v1beta2.DOClusterSpec{Region: region}},
 			},
 		}
 	}
@@ -126,24 +126,24 @@ func TestDOMachineWebhook_ValidateUpdate(t *testing.T) {
 	w := &DOMachineWebhook{}
 	ctx := context.Background()
 
-	if _, err := w.ValidateDelete(ctx, &v1beta1.DOMachine{}); err != nil {
+	if _, err := w.ValidateDelete(ctx, &v1beta2.DOMachine{}); err != nil {
 		t.Fatalf("ValidateDelete() error = %v", err)
 	}
 
 	tests := []struct {
 		name    string
-		mutate  func(*v1beta1.DOMachine)
+		mutate  func(*v1beta2.DOMachine)
 		wantErr bool
 	}{
-		{name: "no change", mutate: func(*v1beta1.DOMachine) {}},
-		{name: "providerID set", mutate: func(m *v1beta1.DOMachine) { m.Spec.ProviderID = ptr.To("digitalocean://123") }},
-		{name: "additionalTags changed", mutate: func(m *v1beta1.DOMachine) { m.Spec.AdditionalTags = v1beta1.Tags{"team-a"} }},
-		{name: "size changed", mutate: func(m *v1beta1.DOMachine) { m.Spec.Size = "s-4vcpu-8gb" }, wantErr: true},
-		{name: "image changed", mutate: func(m *v1beta1.DOMachine) { m.Spec.Image = intstr.FromInt32(123) }, wantErr: true},
+		{name: "no change", mutate: func(*v1beta2.DOMachine) {}},
+		{name: "providerID set", mutate: func(m *v1beta2.DOMachine) { m.Spec.ProviderID = ptr.To("digitalocean://123") }},
+		{name: "additionalTags changed", mutate: func(m *v1beta2.DOMachine) { m.Spec.AdditionalTags = v1beta2.Tags{"team-a"} }},
+		{name: "size changed", mutate: func(m *v1beta2.DOMachine) { m.Spec.Size = "s-4vcpu-8gb" }, wantErr: true},
+		{name: "image changed", mutate: func(m *v1beta2.DOMachine) { m.Spec.Image = intstr.FromInt32(123) }, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			oldObj := &v1beta1.DOMachine{ObjectMeta: metav1.ObjectMeta{Name: "test"}, Spec: newDOMachineSpec()}
+			oldObj := &v1beta2.DOMachine{ObjectMeta: metav1.ObjectMeta{Name: "test"}, Spec: newDOMachineSpec()}
 			newObj := oldObj.DeepCopy()
 			tt.mutate(newObj)
 			_, err := w.ValidateUpdate(ctx, oldObj, newObj)
@@ -155,11 +155,11 @@ func TestDOMachineWebhook_ValidateUpdate(t *testing.T) {
 func TestDOMachineTemplateWebhook_Validate(t *testing.T) {
 	w := &DOMachineTemplateWebhook{}
 	ctx := context.Background()
-	newTemplate := func() *v1beta1.DOMachineTemplate {
-		return &v1beta1.DOMachineTemplate{
+	newTemplate := func() *v1beta2.DOMachineTemplate {
+		return &v1beta2.DOMachineTemplate{
 			ObjectMeta: metav1.ObjectMeta{Name: "test"},
-			Spec: v1beta1.DOMachineTemplateSpec{
-				Template: v1beta1.DOMachineTemplateResource{Spec: newDOMachineSpec()},
+			Spec: v1beta2.DOMachineTemplateSpec{
+				Template: v1beta2.DOMachineTemplateResource{Spec: newDOMachineSpec()},
 			},
 		}
 	}

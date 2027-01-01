@@ -24,11 +24,11 @@ import (
 	"github.com/digitalocean/godo"
 	"github.com/pkg/errors"
 
-	corev1 "k8s.io/api/core/v1"
 	"k8s.io/utils/ptr"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/scope"
+	clusterv1beta2 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 )
 
 const clusterNameLabel = "cluster.x-k8s.io/cluster-name"
@@ -187,16 +187,16 @@ func (s *Service) DeleteDroplet(id string) error {
 	return nil
 }
 
-// GetDropletAddress convert droplet IPs to corev1.NodeAddresses.
-func (s *Service) GetDropletAddress(droplet *godo.Droplet, publicNetworking bool) ([]corev1.NodeAddress, error) {
-	addresses := []corev1.NodeAddress{}
+// GetDropletAddress convert droplet IPs to machine addresses.
+func (s *Service) GetDropletAddress(droplet *godo.Droplet, publicNetworking bool) ([]clusterv1beta2.MachineAddress, error) {
+	addresses := []clusterv1beta2.MachineAddress{}
 	privatev4, err := droplet.PrivateIPv4()
 	if err != nil {
 		return addresses, err
 	}
 
-	addresses = append(addresses, corev1.NodeAddress{
-		Type:    corev1.NodeInternalIP,
+	addresses = append(addresses, clusterv1beta2.MachineAddress{
+		Type:    clusterv1beta2.MachineInternalIP,
 		Address: privatev4,
 	})
 
@@ -209,8 +209,8 @@ func (s *Service) GetDropletAddress(droplet *godo.Droplet, publicNetworking bool
 		return addresses, err
 	}
 
-	addresses = append(addresses, corev1.NodeAddress{
-		Type:    corev1.NodeExternalIP,
+	addresses = append(addresses, clusterv1beta2.MachineAddress{
+		Type:    clusterv1beta2.MachineExternalIP,
 		Address: publicv4,
 	})
 

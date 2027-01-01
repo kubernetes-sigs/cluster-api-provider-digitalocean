@@ -18,19 +18,19 @@ package webhooks
 
 import (
 	"k8s.io/utils/ptr"
-	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
 
 const privateDropletWarning = "Private droplets require VPC connectivity; ensure DOCluster.spec.network.vpc.vpc_uuid is set and the VPC has a NAT gateway for outbound access."
 
-func defaultDOMachineSpec(spec *v1beta1.DOMachineSpec) {
+func defaultDOMachineSpec(spec *v1beta2.DOMachineSpec) {
 	if spec.PublicNetworking == nil {
 		spec.PublicNetworking = ptr.To(true)
 	}
 }
 
-func privateDropletWarnings(spec v1beta1.DOMachineSpec) admission.Warnings {
+func privateDropletWarnings(spec v1beta2.DOMachineSpec) admission.Warnings {
 	if spec.PublicNetworking != nil && !*spec.PublicNetworking {
 		return admission.Warnings{privateDropletWarning}
 	}

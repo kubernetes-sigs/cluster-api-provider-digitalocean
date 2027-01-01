@@ -22,7 +22,7 @@ import (
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/cluster-api/util/topology"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
@@ -32,32 +32,32 @@ import (
 // log is for logging in this package.
 var _ = logf.Log.WithName("domachinetemplate-resource")
 
-// +kubebuilder:webhook:verbs=create;update,path=/validate-infrastructure-cluster-x-k8s-io-v1beta1-domachinetemplate,mutating=false,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachinetemplates,versions=v1beta1,name=validation.domachinetemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
-// +kubebuilder:webhook:verbs=create;update,path=/mutate-infrastructure-cluster-x-k8s-io-v1beta1-domachinetemplate,mutating=true,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachinetemplates,versions=v1beta1,name=default.domachinetemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
+// +kubebuilder:webhook:verbs=create;update,path=/validate-infrastructure-cluster-x-k8s-io-v1beta2-domachinetemplate,mutating=false,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachinetemplates,versions=v1beta2,name=validation.domachinetemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
+// +kubebuilder:webhook:verbs=create;update,path=/mutate-infrastructure-cluster-x-k8s-io-v1beta2-domachinetemplate,mutating=true,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachinetemplates,versions=v1beta2,name=default.domachinetemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
 
 // DOMachineTemplateWebhook is a collection of webhooks for DOMachineTemplate objects.
 type DOMachineTemplateWebhook struct{}
 
 var (
-	_ admission.Defaulter[*v1beta1.DOMachineTemplate] = &DOMachineTemplateWebhook{}
-	_ admission.Validator[*v1beta1.DOMachineTemplate] = &DOMachineTemplateWebhook{}
+	_ admission.Defaulter[*v1beta2.DOMachineTemplate] = &DOMachineTemplateWebhook{}
+	_ admission.Validator[*v1beta2.DOMachineTemplate] = &DOMachineTemplateWebhook{}
 )
 
 func (w *DOMachineTemplateWebhook) SetupWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr, &v1beta1.DOMachineTemplate{}).
+	return ctrl.NewWebhookManagedBy(mgr, &v1beta2.DOMachineTemplate{}).
 		WithDefaulter(w).
 		WithValidator(w).
 		Complete()
 }
 
 // Default implements admission.Defaulter so a webhook will be registered for the type.
-func (w *DOMachineTemplateWebhook) Default(_ context.Context, doMachineTemplate *v1beta1.DOMachineTemplate) error {
+func (w *DOMachineTemplateWebhook) Default(_ context.Context, doMachineTemplate *v1beta2.DOMachineTemplate) error {
 	defaultDOMachineSpec(&doMachineTemplate.Spec.Template.Spec)
 	return nil
 }
 
 // ValidateCreate implements admission.Validator so a webhook will be registered for the type.
-func (w *DOMachineTemplateWebhook) ValidateCreate(_ context.Context, doMachineTemplate *v1beta1.DOMachineTemplate) (admission.Warnings, error) {
+func (w *DOMachineTemplateWebhook) ValidateCreate(_ context.Context, doMachineTemplate *v1beta2.DOMachineTemplate) (admission.Warnings, error) {
 	var allErrs field.ErrorList
 
 	if doMachineTemplate.Spec.Template.Spec.ProviderID != nil {
@@ -72,7 +72,7 @@ func (w *DOMachineTemplateWebhook) ValidateCreate(_ context.Context, doMachineTe
 }
 
 // ValidateUpdate implements admission.Validator so a webhook will be registered for the type.
-func (w *DOMachineTemplateWebhook) ValidateUpdate(ctx context.Context, oldDOMachineTemplate, newDOMachineTemplate *v1beta1.DOMachineTemplate) (admission.Warnings, error) {
+func (w *DOMachineTemplateWebhook) ValidateUpdate(ctx context.Context, oldDOMachineTemplate, newDOMachineTemplate *v1beta2.DOMachineTemplate) (admission.Warnings, error) {
 	var allErrs field.ErrorList
 
 	// The Cluster API topology controller sends server-side apply dry-run requests to work out
@@ -94,6 +94,6 @@ func (w *DOMachineTemplateWebhook) ValidateUpdate(ctx context.Context, oldDOMach
 }
 
 // ValidateDelete implements admission.Validator so a webhook will be registered for the type.
-func (w *DOMachineTemplateWebhook) ValidateDelete(context.Context, *v1beta1.DOMachineTemplate) (admission.Warnings, error) {
+func (w *DOMachineTemplateWebhook) ValidateDelete(context.Context, *v1beta2.DOMachineTemplate) (admission.Warnings, error) {
 	return nil, nil
 }
