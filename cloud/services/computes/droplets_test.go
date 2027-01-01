@@ -799,6 +799,33 @@ func TestService_GetDropletAddress(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "droplet without addresses yet",
+			args: args{
+				droplet:          &godo.Droplet{ID: 1234, Name: "capdo-test", Networks: &godo.Networks{}},
+				publicNetworking: true,
+			},
+			want: []clusterv1beta2.MachineAddress{},
+		},
+		{
+			name: "droplet without a public address yet",
+			args: args{
+				droplet: &godo.Droplet{
+					ID:   1234,
+					Name: "capdo-test",
+					Networks: &godo.Networks{
+						V4: []godo.NetworkV4{{Type: "private", IPAddress: "10.0.0.1"}},
+					},
+				},
+				publicNetworking: true,
+			},
+			want: []clusterv1beta2.MachineAddress{
+				{
+					Type:    clusterv1beta2.MachineInternalIP,
+					Address: "10.0.0.1",
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

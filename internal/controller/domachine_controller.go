@@ -294,7 +294,8 @@ func (r *DOMachineReconciler) reconcile(ctx context.Context, machineScope *scope
 	machineScope.SetVolumes(droplet.VolumeIDs)
 	machineScope.SetInstanceStatus(infrav1.DOResourceStatus(droplet.Status))
 
-	addrs, err := computesvc.GetDropletAddress(droplet, ptr.Deref(machineScope.DOMachine.Spec.PublicNetworking, true))
+	publicNetworking := ptr.Deref(domachine.Spec.PublicNetworking, true)
+	addrs, err := computesvc.GetDropletAddress(droplet, publicNetworking)
 	if err != nil {
 		return reconcile.Result{}, errors.Wrap(err, "failed to get droplet addresses")
 	}
@@ -307,6 +308,15 @@ func (r *DOMachineReconciler) reconcile(ctx context.Context, machineScope *scope
 		return reconcile.Result{RequeueAfter: 10 * time.Second}, nil
 	case infrav1.DOResourceStatusRunning:
 		machineScope.Info("Machine instance is active", "instance-id", machineScope.GetInstanceID())
+		// A ready DOMachine is not reconciled again, so wait until it has all its addresses.
+		wantAddrs := 1
+		if publicNetworking {
+			wantAddrs = 2
+		}
+		if len(addrs) < wantAddrs {
+			machineScope.Info("Waiting for the droplet's IP addresses", "instance-id", machineScope.GetInstanceID())
+			return reconcile.Result{RequeueAfter: 10 * time.Second}, nil
+		}
 		machineScope.SetReady()
 		r.Recorder.Eventf(domachine, corev1.EventTypeNormal, "DOMachineReady", "DOMachine %s - has ready status", droplet.Name)
 		return reconcile.Result{}, nil

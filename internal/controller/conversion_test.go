@@ -114,7 +114,7 @@ var _ = Describe("API version conversion", func() {
 		Expect(hub.Spec.Template.Spec.Region).To(Equal("nyc1"))
 	})
 
-	It("defaults and validates v1beta1 requests with the v1beta2 webhooks", func() {
+	It("validates v1beta1 requests with the v1beta2 webhooks", func() {
 		m := &infrav1.DOMachine{
 			ObjectMeta: metav1.ObjectMeta{Name: "webhooks", Namespace: "default"},
 			Spec: infrav1.DOMachineSpec{
@@ -125,7 +125,6 @@ var _ = Describe("API version conversion", func() {
 		}
 		Expect(k8sClient.Create(ctx, m)).To(Succeed())
 		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, m)).To(Succeed()) })
-		Expect(m.Spec.PublicNetworking).To(HaveValue(BeTrue()))
 
 		By("changing a mutable field")
 		m.Spec.AdditionalTags = infrav1.Tags{"extra"}

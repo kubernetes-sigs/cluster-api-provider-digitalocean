@@ -68,6 +68,10 @@ func TestDOMachineReconciler_RecoversFromMissingDropletNetworks(t *testing.T) {
 			Return(&godo.Droplet{ID: 123456, Status: "active"}, nil, nil),
 		droplets.EXPECT().Get(gomock.Any(), 123456).
 			Return(&godo.Droplet{ID: 123456, Status: "active", Networks: &godo.Networks{
+				V4: []godo.NetworkV4{{IPAddress: "10.0.0.2", Type: "private"}},
+			}}, nil, nil),
+		droplets.EXPECT().Get(gomock.Any(), 123456).
+			Return(&godo.Droplet{ID: 123456, Status: "active", Networks: &godo.Networks{
 				V4: []godo.NetworkV4{
 					{IPAddress: "10.0.0.2", Type: "private"},
 					{IPAddress: "203.0.113.10", Type: "public"},
@@ -110,6 +114,13 @@ func TestDOMachineReconciler_RecoversFromMissingDropletNetworks(t *testing.T) {
 	g.Expect(err).To(HaveOccurred(), "the error must be returned so the reconcile is retried")
 	g.Expect(got.Status.Deprecated).To(BeNil())
 	g.Expect(got.Status.Initialization.Provisioned).To(BeNil())
+
+	got, err = reconcile()
+	g.Expect(err).NotTo(HaveOccurred())
+	g.Expect(got.Status.Initialization.Provisioned).To(BeNil(), "the public address is still missing")
+	g.Expect(got.Status.Addresses).To(ConsistOf(
+		clusterv1beta2.MachineAddress{Type: clusterv1beta2.MachineInternalIP, Address: "10.0.0.2"},
+	))
 
 	got, err = reconcile()
 	g.Expect(err).NotTo(HaveOccurred())

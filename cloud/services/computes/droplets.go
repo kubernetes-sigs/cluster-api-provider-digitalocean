@@ -187,7 +187,8 @@ func (s *Service) DeleteDroplet(id string) error {
 	return nil
 }
 
-// GetDropletAddress convert droplet IPs to machine addresses.
+// GetDropletAddress convert droplet IPs to machine addresses. An address the droplet doesn't have yet
+// is left out, because the API rejects empty ones.
 func (s *Service) GetDropletAddress(droplet *godo.Droplet, publicNetworking bool) ([]clusterv1beta2.MachineAddress, error) {
 	addresses := []clusterv1beta2.MachineAddress{}
 	privatev4, err := droplet.PrivateIPv4()
@@ -195,10 +196,12 @@ func (s *Service) GetDropletAddress(droplet *godo.Droplet, publicNetworking bool
 		return addresses, err
 	}
 
-	addresses = append(addresses, clusterv1beta2.MachineAddress{
-		Type:    clusterv1beta2.MachineInternalIP,
-		Address: privatev4,
-	})
+	if privatev4 != "" {
+		addresses = append(addresses, clusterv1beta2.MachineAddress{
+			Type:    clusterv1beta2.MachineInternalIP,
+			Address: privatev4,
+		})
+	}
 
 	if !publicNetworking {
 		return addresses, nil
@@ -209,10 +212,12 @@ func (s *Service) GetDropletAddress(droplet *godo.Droplet, publicNetworking bool
 		return addresses, err
 	}
 
-	addresses = append(addresses, clusterv1beta2.MachineAddress{
-		Type:    clusterv1beta2.MachineExternalIP,
-		Address: publicv4,
-	})
+	if publicv4 != "" {
+		addresses = append(addresses, clusterv1beta2.MachineAddress{
+			Type:    clusterv1beta2.MachineExternalIP,
+			Address: publicv4,
+		})
+	}
 
 	return addresses, nil
 }
