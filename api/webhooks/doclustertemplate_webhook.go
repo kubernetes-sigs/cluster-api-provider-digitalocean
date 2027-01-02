@@ -21,7 +21,7 @@ import (
 	"reflect"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
@@ -31,35 +31,35 @@ import (
 var _ = logf.Log.WithName("doclustertemplate-resource")
 
 func (w *DOClusterTemplateWebhook) SetupWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr, &v1beta1.DOClusterTemplate{}).
+	return ctrl.NewWebhookManagedBy(mgr, &v1beta2.DOClusterTemplate{}).
 		WithDefaulter(w).
 		WithValidator(w).
 		Complete()
 }
 
-//+kubebuilder:webhook:verbs=create;update,path=/mutate-infrastructure-cluster-x-k8s-io-v1beta1-doclustertemplate,mutating=true,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=doclustertemplates,versions=v1beta1,name=default.doclustertemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
-//+kubebuilder:webhook:verbs=create;update,path=/validate-infrastructure-cluster-x-k8s-io-v1beta1-doclustertemplate,mutating=false,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=doclustertemplates,versions=v1beta1,name=validation.doclustertemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
+//+kubebuilder:webhook:verbs=create;update,path=/mutate-infrastructure-cluster-x-k8s-io-v1beta2-doclustertemplate,mutating=true,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=doclustertemplates,versions=v1beta2,name=default.doclustertemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
+//+kubebuilder:webhook:verbs=create;update,path=/validate-infrastructure-cluster-x-k8s-io-v1beta2-doclustertemplate,mutating=false,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=doclustertemplates,versions=v1beta2,name=validation.doclustertemplate.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
 
 // DOClusterTemplateWebhook is a collection of webhooks for DOClusterTemplate objects.
 type DOClusterTemplateWebhook struct{}
 
 var (
-	_ admission.Defaulter[*v1beta1.DOClusterTemplate] = &DOClusterTemplateWebhook{}
-	_ admission.Validator[*v1beta1.DOClusterTemplate] = &DOClusterTemplateWebhook{}
+	_ admission.Defaulter[*v1beta2.DOClusterTemplate] = &DOClusterTemplateWebhook{}
+	_ admission.Validator[*v1beta2.DOClusterTemplate] = &DOClusterTemplateWebhook{}
 )
 
 // Default implements admission.Defaulter so a webhook will be registered for the type.
-func (w *DOClusterTemplateWebhook) Default(context.Context, *v1beta1.DOClusterTemplate) error {
+func (w *DOClusterTemplateWebhook) Default(context.Context, *v1beta2.DOClusterTemplate) error {
 	return nil
 }
 
 // ValidateCreate implements admission.Validator so a webhook will be registered for the type.
-func (w *DOClusterTemplateWebhook) ValidateCreate(context.Context, *v1beta1.DOClusterTemplate) (admission.Warnings, error) {
+func (w *DOClusterTemplateWebhook) ValidateCreate(context.Context, *v1beta2.DOClusterTemplate) (admission.Warnings, error) {
 	return nil, nil
 }
 
 // ValidateUpdate implements admission.Validator so a webhook will be registered for the type.
-func (w *DOClusterTemplateWebhook) ValidateUpdate(_ context.Context, oldTemplate, newTemplate *v1beta1.DOClusterTemplate) (admission.Warnings, error) {
+func (w *DOClusterTemplateWebhook) ValidateUpdate(_ context.Context, oldTemplate, newTemplate *v1beta2.DOClusterTemplate) (admission.Warnings, error) {
 	if !reflect.DeepEqual(newTemplate.Spec, oldTemplate.Spec) {
 		return nil, apierrors.NewBadRequest("DOClusterTemplate.Spec is immutable")
 	}
@@ -67,6 +67,6 @@ func (w *DOClusterTemplateWebhook) ValidateUpdate(_ context.Context, oldTemplate
 }
 
 // ValidateDelete implements admission.Validator so a webhook will be registered for the type.
-func (w *DOClusterTemplateWebhook) ValidateDelete(context.Context, *v1beta1.DOClusterTemplate) (admission.Warnings, error) {
+func (w *DOClusterTemplateWebhook) ValidateDelete(context.Context, *v1beta2.DOClusterTemplate) (admission.Warnings, error) {
 	return nil, nil
 }

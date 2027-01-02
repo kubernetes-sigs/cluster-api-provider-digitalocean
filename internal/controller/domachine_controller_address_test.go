@@ -24,14 +24,14 @@ import (
 	. "github.com/onsi/gomega"
 	"go.uber.org/mock/gomock"
 
-	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/utils/ptr"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/scope"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/services/computesenhanced/mock_computesenhanced"
+	clusterv1beta2 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
@@ -66,6 +66,10 @@ func TestDOMachineReconciler_RecoversFromMissingDropletNetworks(t *testing.T) {
 	gomock.InOrder(
 		droplets.EXPECT().Get(gomock.Any(), 123456).
 			Return(&godo.Droplet{ID: 123456, Status: "active"}, nil, nil),
+		droplets.EXPECT().Get(gomock.Any(), 123456).
+			Return(&godo.Droplet{ID: 123456, Status: "active", Networks: &godo.Networks{
+				V4: []godo.NetworkV4{{IPAddress: "10.0.0.2", Type: "private"}},
+			}}, nil, nil),
 		droplets.EXPECT().Get(gomock.Any(), 123456).
 			Return(&godo.Droplet{ID: 123456, Status: "active", Networks: &godo.Networks{
 				V4: []godo.NetworkV4{
@@ -108,15 +112,21 @@ func TestDOMachineReconciler_RecoversFromMissingDropletNetworks(t *testing.T) {
 
 	got, err := reconcile()
 	g.Expect(err).To(HaveOccurred(), "the error must be returned so the reconcile is retried")
-	g.Expect(got.Status.FailureReason).To(BeNil())
-	g.Expect(got.Status.FailureMessage).To(BeNil())
-	g.Expect(got.Status.Ready).To(BeFalse())
+	g.Expect(got.Status.Deprecated).To(BeNil())
+	g.Expect(got.Status.Initialization.Provisioned).To(BeNil())
 
 	got, err = reconcile()
 	g.Expect(err).NotTo(HaveOccurred())
-	g.Expect(got.Status.Ready).To(BeTrue())
+	g.Expect(got.Status.Initialization.Provisioned).To(BeNil(), "the public address is still missing")
 	g.Expect(got.Status.Addresses).To(ConsistOf(
-		corev1.NodeAddress{Type: corev1.NodeInternalIP, Address: "10.0.0.2"},
-		corev1.NodeAddress{Type: corev1.NodeExternalIP, Address: "203.0.113.10"},
+		clusterv1beta2.MachineAddress{Type: clusterv1beta2.MachineInternalIP, Address: "10.0.0.2"},
+	))
+
+	got, err = reconcile()
+	g.Expect(err).NotTo(HaveOccurred())
+	g.Expect(got.Status.Initialization.Provisioned).To(HaveValue(BeTrue()))
+	g.Expect(got.Status.Addresses).To(ConsistOf(
+		clusterv1beta2.MachineAddress{Type: clusterv1beta2.MachineInternalIP, Address: "10.0.0.2"},
+		clusterv1beta2.MachineAddress{Type: clusterv1beta2.MachineExternalIP, Address: "203.0.113.10"},
 	))
 }

@@ -32,7 +32,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 )
 
 func TestDOClusterReconciler_ExternallyManaged(t *testing.T) {
@@ -90,7 +90,7 @@ func TestDOClusterReconciler_ExternallyManaged(t *testing.T) {
 		got := &infrav1.DOCluster{}
 		g.Expect(c.Get(context.Background(), client.ObjectKey{Namespace: namespace, Name: clusterName}, got)).To(Succeed())
 		g.Expect(got.Finalizers).To(BeEmpty())
-		g.Expect(got.Status.Ready).To(BeFalse())
+		g.Expect(got.Status.Initialization.Provisioned).To(BeNil())
 		g.Expect(got.Spec.ControlPlaneEndpoint.Host).To(BeEmpty())
 		g.Expect(got.Status.Network.APIServerLoadbalancersRef.ResourceID).To(BeEmpty())
 	})

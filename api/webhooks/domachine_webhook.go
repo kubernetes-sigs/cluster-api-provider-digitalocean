@@ -26,7 +26,7 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 
-	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	"sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
@@ -35,37 +35,37 @@ import (
 // log is for logging in this package.
 var _ = logf.Log.WithName("domachine-resource")
 
-// +kubebuilder:webhook:verbs=create;update,path=/validate-infrastructure-cluster-x-k8s-io-v1beta1-domachine,mutating=false,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachines,versions=v1beta1,name=validation.domachine.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
-// +kubebuilder:webhook:verbs=create;update,path=/mutate-infrastructure-cluster-x-k8s-io-v1beta1-domachine,mutating=true,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachines,versions=v1beta1,name=default.domachine.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
+// +kubebuilder:webhook:verbs=create;update,path=/validate-infrastructure-cluster-x-k8s-io-v1beta2-domachine,mutating=false,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachines,versions=v1beta2,name=validation.domachine.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
+// +kubebuilder:webhook:verbs=create;update,path=/mutate-infrastructure-cluster-x-k8s-io-v1beta2-domachine,mutating=true,failurePolicy=fail,matchPolicy=Equivalent,groups=infrastructure.cluster.x-k8s.io,resources=domachines,versions=v1beta2,name=default.domachine.infrastructure.cluster.x-k8s.io,sideEffects=None,admissionReviewVersions=v1
 
 // DOMachineWebhook is a collection of webhooks for DOMachine objects.
 type DOMachineWebhook struct{}
 
 var (
-	_ admission.Defaulter[*v1beta1.DOMachine] = &DOMachineWebhook{}
-	_ admission.Validator[*v1beta1.DOMachine] = &DOMachineWebhook{}
+	_ admission.Defaulter[*v1beta2.DOMachine] = &DOMachineWebhook{}
+	_ admission.Validator[*v1beta2.DOMachine] = &DOMachineWebhook{}
 )
 
 func (w *DOMachineWebhook) SetupWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr, &v1beta1.DOMachine{}).
+	return ctrl.NewWebhookManagedBy(mgr, &v1beta2.DOMachine{}).
 		WithDefaulter(w).
 		WithValidator(w).
 		Complete()
 }
 
 // Default implements admission.Defaulter so a webhook will be registered for the type.
-func (w *DOMachineWebhook) Default(_ context.Context, doMachine *v1beta1.DOMachine) error {
+func (w *DOMachineWebhook) Default(_ context.Context, doMachine *v1beta2.DOMachine) error {
 	defaultDOMachineSpec(&doMachine.Spec)
 	return nil
 }
 
 // ValidateCreate implements admission.Validator so a webhook will be registered for the type.
-func (w *DOMachineWebhook) ValidateCreate(_ context.Context, doMachine *v1beta1.DOMachine) (admission.Warnings, error) {
+func (w *DOMachineWebhook) ValidateCreate(_ context.Context, doMachine *v1beta2.DOMachine) (admission.Warnings, error) {
 	return privateDropletWarnings(doMachine.Spec), nil
 }
 
 // ValidateUpdate implements admission.Validator so a webhook will be registered for the type.
-func (w *DOMachineWebhook) ValidateUpdate(_ context.Context, oldDOMachine, newDOMachine *v1beta1.DOMachine) (admission.Warnings, error) {
+func (w *DOMachineWebhook) ValidateUpdate(_ context.Context, oldDOMachine, newDOMachine *v1beta2.DOMachine) (admission.Warnings, error) {
 	var allErrs field.ErrorList
 
 	newDOMachineUnstr, err := runtime.DefaultUnstructuredConverter.ToUnstructured(newDOMachine)
@@ -101,6 +101,6 @@ func (w *DOMachineWebhook) ValidateUpdate(_ context.Context, oldDOMachine, newDO
 }
 
 // ValidateDelete implements admission.Validator so a webhook will be registered for the type.
-func (w *DOMachineWebhook) ValidateDelete(context.Context, *v1beta1.DOMachine) (admission.Warnings, error) {
+func (w *DOMachineWebhook) ValidateDelete(context.Context, *v1beta2.DOMachine) (admission.Warnings, error) {
 	return nil, nil
 }

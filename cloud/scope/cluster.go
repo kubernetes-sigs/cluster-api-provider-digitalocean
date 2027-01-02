@@ -23,12 +23,12 @@ import (
 	"github.com/pkg/errors"
 
 	"k8s.io/klog/v2/klogr"
-	clusterv1beta1 "sigs.k8s.io/cluster-api/api/core/v1beta1"
+	"k8s.io/utils/ptr"
 	clusterv1beta2 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/cluster-api/util/patch"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/services/computesenhanced"
 )
 
@@ -145,7 +145,7 @@ func (s *ClusterScope) Network() *infrav1.DONetworkResource {
 
 // SetReady sets the DOCluster Ready Status.
 func (s *ClusterScope) SetReady() {
-	s.DOCluster.Status.Ready = true
+	s.DOCluster.Status.Initialization.Provisioned = ptr.To(true)
 }
 
 // SetControlPlaneDNSRecordReady sets the DOCluster ControlPlaneDNSRecordReady Status.
@@ -154,7 +154,7 @@ func (s *ClusterScope) SetControlPlaneDNSRecordReady(ready bool) {
 }
 
 // SetControlPlaneEndpoint sets the DOCluster status APIEndpoints.
-func (s *ClusterScope) SetControlPlaneEndpoint(apiEndpoint clusterv1beta1.APIEndpoint) {
+func (s *ClusterScope) SetControlPlaneEndpoint(apiEndpoint clusterv1beta2.APIEndpoint) {
 	s.DOCluster.Spec.ControlPlaneEndpoint = apiEndpoint
 }
 

@@ -27,7 +27,7 @@ import (
 	"github.com/digitalocean/godo"
 	"go.uber.org/mock/gomock"
 
-	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta1"
+	infrav1 "sigs.k8s.io/cluster-api-provider-digitalocean/api/v1beta2"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/scope"
 	"sigs.k8s.io/cluster-api-provider-digitalocean/cloud/services/networking/mock_networking"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
